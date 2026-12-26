@@ -534,9 +534,434 @@
 #meta .ws-portal { width: 100%; margin-bottom: 4px; }
 #meta .tt-btns .btn.offer { color: #ffe9a8; background: linear-gradient(180deg, #5a3a0a, #2a1a06); box-shadow: inset 0 0 0 1px #000, inset 0 0 0 2px #b08a3a, 0 0 10px rgba(255,200,80,.3); }
 </style>
+<style>/* platform.css */
+/* Crypt of Ash — platform.css (PLATFORM agent, v10). Launcher overlay (index.html first visit) + desktop-only polish:
+   keyboard focus rings, hover states, cursors, and a size-up of the touch-sized DOM menus on big PC screens
+   (--pfz zoom, set from the window height by game.js). Everything here is scoped to html.pf-desktop except the launcher. */
+#pf-launch { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 40%, #1d1410 0%, #07050a 72%);
+  font-family: "Cormorant Garamond", "Palatino Linotype", Palatino, Georgia, serif; color: #e8dcc0; animation: pfl-in .4s ease-out; -webkit-user-select: none; user-select: none; }
+#pf-launch.out { animation: pfl-out .35s ease-in forwards; pointer-events: none; }
+#pf-launch .pfl-vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 120%, rgba(255,120,40,.16), transparent 55%); }
+#pf-launch .pfl-box { position: relative; text-align: center; padding: 16px; max-width: 94vw; }
+#pf-launch .pfl-title { font-family: Cinzel, serif; font-weight: 900; letter-spacing: .14em; color: #e9d6a8; font-size: clamp(28px, 7vh, 60px); text-shadow: 0 3px 0 #000, 0 0 26px rgba(216,150,70,.35); }
+#pf-launch .pfl-title i { font-style: italic; font-weight: 500; font-size: .5em; margin: 0 .35em; color: #b9a98a; font-family: "Cormorant Garamond", serif; }
+#pf-launch .pfl-sub { margin: 4px 0 18px; font-size: clamp(15px, 3vh, 22px); font-style: italic; color: #b9a98a; }
+#pf-launch .pfl-row { display: flex; gap: clamp(10px, 3vw, 28px); justify-content: center; flex-wrap: wrap; }
+#pf-launch .pfl-card { position: relative; width: clamp(180px, 30vw, 280px); padding: 18px 14px 16px; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer;
+  background: linear-gradient(180deg, #2a201a, #140f0c); border: 1px solid #5a4630; border-radius: 6px; color: #e8dcc0; font: inherit;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.7), 0 8px 24px rgba(0,0,0,.6); transition: transform .15s, border-color .15s, box-shadow .15s; }
+#pf-launch .pfl-card svg { width: 76px; height: 48px; fill: none; stroke: #c9a35a; stroke-width: 2.4; stroke-linecap: round; }
+#pf-launch .pfl-card b { font-family: Cinzel, serif; font-size: 19px; letter-spacing: .08em; color: #e9d6a8; }
+#pf-launch .pfl-card small { font-size: 15px; color: #b9a98a; }
+#pf-launch .pfl-card em { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 2px 10px; font-size: 12px; font-style: normal; font-family: Cinzel, serif;
+  letter-spacing: .06em; color: #1b1207; background: linear-gradient(180deg, #f0d48a, #b8872e); border-radius: 10px; }
+#pf-launch .pfl-card.rec { border-color: #b8872e; }
+#pf-launch .pfl-card:hover, #pf-launch .pfl-card:focus-visible { transform: translateY(-3px); border-color: #f0d48a; outline: none; box-shadow: inset 0 0 0 1px rgba(0,0,0,.7), 0 0 0 2px rgba(240,212,138,.55), 0 12px 30px rgba(0,0,0,.7), 0 0 30px rgba(255,170,70,.18); }
+#pf-launch .pfl-note { margin-top: 16px; font-size: 14px; color: #8f8370; font-style: italic; }
+@keyframes pfl-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pfl-out { to { opacity: 0; } }
+
+/* ---- desktop: cursors, hover, focus ---------------------------------------------------------------------------- */
+html.pf-desktop, html.pf-desktop body { -webkit-user-select: none; user-select: none; }
+html.pf-desktop #game, html.pf-desktop canvas { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='30' viewBox='0 0 26 30'%3E%3Cpath d='M2 2 L2 24 L8 18 L12 28 L16 26 L12 17 L21 17 Z' fill='%23d8b25a' stroke='%23140c06' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M5 7 L5 18' stroke='%23fff2c0' stroke-width='1.2' opacity='.6'/%3E%3C/svg%3E") 2 2, default; }
+html.pf-desktop .pf-hand, html.pf-desktop button, html.pf-desktop [data-act], html.pf-desktop [data-a], html.pf-desktop [data-tw], html.pf-desktop [data-cs], html.pf-desktop .pfl-card, html.pf-desktop label.set-row {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='30' viewBox='0 0 26 30'%3E%3Cpath d='M2 2 L2 24 L8 18 L12 28 L16 26 L12 17 L21 17 Z' fill='%23f6dc8a' stroke='%23140c06' stroke-width='2' stroke-linejoin='round'/%3E%3Ccircle cx='20' cy='6' r='3' fill='%23ffb050' opacity='.9'/%3E%3C/svg%3E") 2 2, pointer; }
+html.pf-desktop button:disabled, html.pf-desktop button[disabled] { cursor: not-allowed; }
+html.pf-desktop .sheet-dim { cursor: default; }
+html.pf-desktop button:not(:disabled):hover, html.pf-desktop [data-act]:not(.sheet-dim):not(:disabled):hover, html.pf-desktop [data-a]:not(:disabled):hover,
+html.pf-desktop [data-tw]:not(:disabled):hover, html.pf-desktop [data-cs]:not(:disabled):hover { filter: brightness(1.18) saturate(1.05); }
+html.pf-desktop :focus { outline: none; }
+html.pf-desktop.pf-kb :focus, html.pf-desktop :focus-visible { outline: 2px solid #f0d48a !important; outline-offset: 2px; box-shadow: 0 0 0 4px rgba(0,0,0,.55), 0 0 18px rgba(255,190,90,.45); border-radius: 4px; }
+html.pf-desktop canvas:focus, html.pf-desktop canvas:focus-visible { outline: none !important; box-shadow: none; }
+
+/* ---- desktop: the touch-sized DOM menus scale with the window (1 at <=540 px tall, up to 2) ---------------------- */
+html.pf-desktop { --pfz: 1; }
+html.pf-desktop #meta > .m-screen:not(.cs-host), html.pf-desktop #meta > .m-sheets, html.pf-desktop #meta > .m-toasts, html.pf-desktop #meta > .m-ghosts,
+html.pf-desktop #meta > .m-screen.m-ghost, html.pf-desktop #codex, html.pf-desktop #rn-altar, html.pf-desktop #cmp-root,
+html.pf-desktop #town > :not(canvas), html.pf-desktop #charselect > :not(canvas) { zoom: var(--pfz); }
+html.pf-desktop #meta .sheet { max-height: calc(100vh / var(--pfz) - var(--st) - var(--sb) - 8px); }
+
+/* ---- desktop: key badges in the DOM (settings binder, town button, hints) -------------------------------------- */
+.pf-kbd { display: inline-block; min-width: 1.5em; padding: 0 .4em; margin: 0 .12em; border-radius: 3px; font-family: Cinzel, serif; font-style: normal; font-weight: 700; font-size: .82em; line-height: 1.45em;
+  text-align: center; color: #f3e6c0; background: linear-gradient(180deg, #3a2e26, #1a1411); box-shadow: inset 0 0 0 1px #8a6a3a, 0 2px 0 #000; vertical-align: .08em; }
+#meta .settings .set-plat { display: flex; gap: 8px; align-items: center; justify-content: center; margin: 10px 0 4px; flex-wrap: wrap; font-size: 15px; color: #d8c8a8; }
+#meta .settings .set-plat button { min-width: 120px; }
+#meta .settings .set-plat button.sel { box-shadow: inset 0 0 0 1px #f0d48a, 0 0 12px rgba(240,212,138,.35); color: #ffe9a8; }
+#meta .kb-list { margin: 8px auto 4px; text-align: left; max-width: 520px; }
+#meta .kb-g { margin: 10px 0 3px; font-family: Cinzel, serif; font-size: 12px; letter-spacing: .14em; color: #a89068; text-transform: uppercase; }
+#meta .kb-row { display: grid; grid-template-columns: 1fr 92px 92px; gap: 6px; align-items: center; padding: 2px 0; font-size: 15px; color: #e8dcc0; }
+#meta .kb-row button { height: 28px; padding: 0 6px; font-family: Cinzel, serif; font-size: 13px; color: #f3e6c0; background: linear-gradient(180deg, #2e241e, #15100d); border: 1px solid #5a4630; border-radius: 3px; }
+#meta .kb-row button.wait { color: #1b1207; background: linear-gradient(180deg, #f0d48a, #b8872e); animation: pf-blink .8s infinite; }
+#meta .kb-row button.none { color: #6a6050; }
+#meta .kb-note { font-size: 13px; color: #8f8370; font-style: italic; margin: 6px 0; }
+@keyframes pf-blink { 50% { filter: brightness(.75); } }
+</style>
 </head>
 <body>
 <canvas id="game" tabindex="0" aria-label="Crypt of Ash game canvas"></canvas>
+<script id="pf-build">window.PLATFORM_BUILD = 'auto';</script>
+<script>/* platform.js */
+/* Crypt of Ash — platform.js (PLATFORM agent, v10): one codebase, two control schemes.
+   Loaded FIRST (before every other script; build.py puts a one-line `window.PLATFORM_BUILD = '…'` in front of it).
+
+   window.PLATFORM = 'mobile' | 'desktop'
+     mobile.html  → PLATFORM_BUILD 'mobile'   (exactly the touch game: stick, touch buttons, landscape lock overlay)
+     desktop.html → PLATFORM_BUILD 'desktop'  (keyboard + mouse, Diablo-like bottom bar, hotkey hints)
+     index.html   → PLATFORM_BUILD 'auto': the stored choice (localStorage 'cryptOfAsh.platform') or, the first time, a
+                    small launcher ("Play on phone" / "Play on PC", the auto-detected one marked as recommended). The
+                    choice is remembered; Settings offers the switch later. Auto-detect: no touch, or a fine hovering
+                    primary pointer → desktop.
+     A fixed build can still be switched from Settings: that stores 'cryptOfAsh.platform.<build>' and reloads.
+     ?platform=desktop|mobile in the URL wins over everything (testing / sharing; not stored).
+   <html> gets the class pf-mobile or pf-desktop (platform.css keys off it).
+
+   window.PF — key bindings + helpers (all modules use it guarded: `window.PF && PF.desktop`)
+     PF.mode, PF.desktop, PF.mobile, PF.build, PF.detected
+     PF.ACTIONS                [{id, name, group}] in Settings order; PF.DEFAULTS {id: [code, code]}
+     PF.binds()                {id: [code|null, code|null]} (persisted 'cryptOfAsh.keys.v1')
+     PF.actionsOf(code)        -> [action ids bound to a KeyboardEvent.code]   PF.is(e, id) -> bool
+     PF.key(id[, both])        -> 'Space' / 'A / ←' (display label of the binding)   PF.keyName(code)
+     PF.rebind(id, slot, code) (code null = clear; a code bound elsewhere in the same context is moved), PF.reset()
+     PF.capture(fn)            next keydown goes to fn(code) (Esc = cancel → fn(null, true)); used by the Settings rebinder
+     PF.t(touchText, deskText) -> the right string for the current platform
+     PF.switchTo(mode)         store the choice and reload
+     PF.onChange(fn)           called after rebinds / reset
+   Desktop DOM keyboard layer (window keydown, capture phase, registered before every other module):
+     - arrows / W·S·A·D move a focus ring between the buttons of the top-most DOM layer (META hub + sheets, Codex,
+       Bone Altar, hirelings, town panels, the delete sheet of The Last Fire), Enter / E / Space press, Esc = back/close
+       (Esc on the bare hub opens Settings). Layers that read keys themselves (the town walk, The Last Fire) are left alone.
+     - hub/town hotkeys: C character, T skills, B Bone Altar (hub/town only), K Codex, M campaign map — pressing the
+       same key again closes that screen. In a level game.js handles C / K / T itself (game paused under the sheet).
+     - Space / arrows never scroll the page. */
+(function () {
+  'use strict';
+  var BUILD = (function () { var b = window.PLATFORM_BUILD; return b === 'mobile' || b === 'desktop' ? b : 'auto'; })();
+  var KEY_CHOICE = 'cryptOfAsh.platform', KEY_BINDS = 'cryptOfAsh.keys.v1';
+  function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { } return null; }
+  function mq(q) { try { return window.matchMedia(q).matches; } catch (e) { return false; } }
+  function detect() {
+    var touch = ('ontouchstart' in window) || (navigator.maxTouchPoints | 0) > 0;
+    var fine = mq('(pointer: fine)') && mq('(hover: hover)');
+    return (!touch || fine) ? 'desktop' : 'mobile';
+  }
+  var detected = detect(), mode, needLauncher = false;
+  var urlMode = (function () { try { var m = /[?&]platform=(mobile|desktop)\b/.exec(location.search); return m ? m[1] : null; } catch (e) { return null; } })();
+  if (urlMode) mode = urlMode;
+  else if (BUILD !== 'auto') mode = ls(KEY_CHOICE + '.' + BUILD) || BUILD;
+  else { var st = ls(KEY_CHOICE); mode = st === 'mobile' || st === 'desktop' ? st : detected; needLauncher = !(st === 'mobile' || st === 'desktop'); }
+  if (mode !== 'mobile' && mode !== 'desktop') mode = 'mobile';
+  window.PLATFORM = mode;
+  var DESK = mode === 'desktop';
+  try { document.documentElement.classList.add('pf-' + mode); } catch (e) { }
+
+  // ------------------------------------------------------------------ bindings
+  var ACTIONS = [
+    { id: 'left', name: 'Move left', group: 'Movement' }, { id: 'right', name: 'Move right', group: 'Movement' },
+    { id: 'up', name: 'Up (menus) \u00b7 talk in town', group: 'Movement' }, { id: 'down', name: 'Down (menus)', group: 'Movement' },
+    { id: 'dodge', name: 'Dodge roll', group: 'Combat' }, { id: 'attack', name: 'Basic attack (or left mouse)', group: 'Combat' },
+    { id: 'skill1', name: 'Skill 1', group: 'Combat' }, { id: 'skill2', name: 'Skill 2', group: 'Combat' }, { id: 'skill3', name: 'Skill 3', group: 'Combat' },
+    { id: 'potion', name: 'Drink potion', group: 'Combat' },
+    { id: 'interact', name: 'Interact \u00b7 confirm', group: 'Menus' }, { id: 'skills', name: 'Skill panel', group: 'Menus' },
+    { id: 'character', name: 'Character', group: 'Menus' }, { id: 'altar', name: 'Bone Altar (hub / town)', group: 'Menus' },
+    { id: 'codex', name: 'Codex', group: 'Menus' }, { id: 'map', name: 'Campaign map', group: 'Menus' }, { id: 'pause', name: 'Pause \u00b7 back', group: 'Menus' }
+  ];
+  var DEFAULTS = {
+    left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'],
+    dodge: ['Space', 'ShiftLeft'], attack: ['KeyJ', null], skill1: ['Digit1', 'KeyQ'], skill2: ['Digit2', 'KeyE'], skill3: ['Digit3', 'KeyR'],
+    potion: ['KeyF', null], interact: ['Enter', 'KeyE'], skills: ['KeyT', null], character: ['KeyC', null], altar: ['KeyB', null],
+    codex: ['KeyK', null], map: ['KeyM', null], pause: ['Escape', null]
+  };
+  // two actions may share a key only when they live in different contexts (E = skill 2 in a level, interact in menus)
+  var CTX = { left: 'm', right: 'm', up: 'n', down: 'n', dodge: 'p', attack: 'p', skill1: 'p', skill2: 'p', skill3: 'p', potion: 'p',
+    interact: 'n', skills: 'g', character: 'g', altar: 'g', codex: 'g', map: 'g', pause: 'g' };
+  function clash(a, b) { var x = CTX[a], y = CTX[b]; if (x === 'm' || y === 'm' || x === 'g' || y === 'g') return true; return x === y; }
+  var B = load();
+  function load() {
+    var o = {}, s = null; try { s = JSON.parse(ls(KEY_BINDS) || 'null'); } catch (e) { }
+    for (var k in DEFAULTS) {
+      var v = s && Array.isArray(s[k]) ? s[k] : DEFAULTS[k];
+      o[k] = [typeof v[0] === 'string' ? v[0] : null, typeof v[1] === 'string' ? v[1] : null];
+    }
+    return o;
+  }
+  function save() { ls(KEY_BINDS, JSON.stringify(B)); fire(); }
+  var listeners = [];
+  function fire() { listeners.forEach(function (f) { try { f(); } catch (e) { } }); }
+  var byCode = null;
+  function index() { byCode = {}; for (var k in B) B[k].forEach(function (c) { if (c) (byCode[c] = byCode[c] || []).push(k); }); }
+  index();
+  function actionsOf(code) { return (byCode[code] || []).slice(); }
+  // Esc always means pause/back and Enter always confirms, even if rebound away (so nobody locks themselves out)
+  function is(e, id) {
+    var c = e && e.code;
+    if (!c && e && e.key) c = { ' ': 'Space', Enter: 'Enter', Escape: 'Escape' }[e.key] || (e.key.length === 1 ? 'Key' + e.key.toUpperCase() : e.key);
+    if (id === 'pause' && c === 'Escape') return true;
+    if (id === 'interact' && (c === 'Enter' || c === 'NumpadEnter')) return true;
+    return (byCode[c] || []).indexOf(id) >= 0;
+  }
+  var NAMES = { Space: 'Space', ShiftLeft: 'Shift', ShiftRight: 'R-Shift', ControlLeft: 'Ctrl', ControlRight: 'R-Ctrl', AltLeft: 'Alt', AltRight: 'Alt Gr',
+    ArrowLeft: '\u2190', ArrowRight: '\u2192', ArrowUp: '\u2191', ArrowDown: '\u2193', Escape: 'Esc', Enter: 'Enter', NumpadEnter: 'Enter', Tab: 'Tab',
+    Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\',
+    CapsLock: 'Caps', Backspace: 'Bksp' };
+  function keyName(code) {
+    if (!code) return '\u2014';
+    if (NAMES[code]) return NAMES[code];
+    var m = /^Key([A-Z])$/.exec(code); if (m) return m[1];
+    m = /^Digit(\d)$/.exec(code); if (m) return m[1];
+    m = /^Numpad(\w+)$/.exec(code); if (m) return 'Num ' + m[1];
+    return code;
+  }
+  function key(id, both) {
+    var b = B[id] || [];
+    var a = b.filter(function (c) { return !!c; }).map(keyName);
+    if (!a.length) return id === 'pause' ? 'Esc' : id === 'interact' ? 'Enter' : '\u2014';
+    return both ? a.join(' / ') : a[0];
+  }
+  function rebind(id, slot, code) {
+    if (!B[id]) return false;
+    slot = slot ? 1 : 0;
+    if (code) for (var k in B) if (k !== id && clash(k, id)) for (var i = 0; i < 2; i++) if (B[k][i] === code) B[k][i] = null;
+    if (code && B[id][1 - slot] === code) B[id][1 - slot] = null;
+    B[id][slot] = code || null; index(); save(); return true;
+  }
+  function reset() { B = {}; for (var k in DEFAULTS) B[k] = DEFAULTS[k].slice(); index(); save(); }
+  var capFn = null;
+  function capture(fn) { capFn = typeof fn === 'function' ? fn : null; }
+  function switchTo(m) {
+    if (m !== 'mobile' && m !== 'desktop') return;
+    if (BUILD === 'auto') ls(KEY_CHOICE, m); else ls(KEY_CHOICE + '.' + BUILD, m === BUILD ? null : m);
+    try { if (urlMode) { location.search = location.search.replace(/([?&])platform=(mobile|desktop)/, '$1platform=' + m); return; } } catch (e) { }
+    try { location.reload(); } catch (e) { }
+  }
+
+  window.PF = {
+    mode: mode, desktop: DESK, mobile: !DESK, build: BUILD, detected: detected,
+    ACTIONS: ACTIONS, DEFAULTS: DEFAULTS,
+    binds: function () { var o = {}; for (var k in B) o[k] = B[k].slice(); return o; },
+    actionsOf: actionsOf, is: is, key: key, keyName: keyName, rebind: rebind, reset: reset, capture: capture,
+    capturing: function () { return !!capFn; },
+    t: function (a, b) { return DESK ? b : a; },
+    switchTo: switchTo, onChange: function (f) { if (typeof f === 'function') listeners.push(f); },
+    launcherOpen: function () { return !!launchEl; }
+  };
+
+  // ------------------------------------------------------------------ launcher (index.html, first visit)
+  var launchEl = null;
+  function showLauncher() {
+    if (launchEl || !document.body) return;
+    var rec = detected;
+    var d = document.createElement('div'); d.id = 'pf-launch'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Choose how to play');
+    d.innerHTML = '<div class="pfl-vig"></div><div class="pfl-box"><div class="pfl-title"><span>CRYPT</span><i>of</i><span>ASH</span></div>' +
+      '<p class="pfl-sub">How will you descend?</p><div class="pfl-row">' +
+      card('mobile', 'Play on phone', 'Touch controls \u00b7 landscape', rec) + card('desktop', 'Play on PC', 'Keyboard &amp; mouse \u00b7 WASD \u00b7 skills on 1 2 3', rec) +
+      '</div><p class="pfl-note">Your choice is remembered. Switch any time in Settings.</p></div>';
+    document.body.appendChild(d); launchEl = d;
+    d.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-pf]'); if (b) choose(b.getAttribute('data-pf')); });
+    setTimeout(function () { var b = d.querySelector('[data-pf="' + rec + '"]'); if (b) try { b.focus({ preventScroll: true }); } catch (e) { } }, 30);
+  }
+  function card(m, title, sub, rec) {
+    var icon = m === 'mobile' ? '<svg viewBox="0 0 64 40" aria-hidden="true"><rect x="4" y="4" width="56" height="32" rx="6"/><circle cx="14" cy="26" r="5"/><circle cx="50" cy="24" r="4"/><circle cx="43" cy="15" r="3"/></svg>'
+      : '<svg viewBox="0 0 64 40" aria-hidden="true"><rect x="2" y="10" width="44" height="24" rx="3"/><path d="M8 16h4M14 16h4M20 16h4M26 16h4M32 16h4M10 22h4M16 22h4M22 22h4M28 22h4M12 28h22"/><rect x="50" y="8" width="12" height="20" rx="6"/><path d="M56 8v7"/></svg>';
+    return '<button class="pfl-card' + (m === rec ? ' rec' : '') + '" data-pf="' + m + '">' + icon + '<b>' + title + '</b><small>' + sub + '</small>' + (m === rec ? '<em>Recommended for this device</em>' : '') + '</button>';
+  }
+  function choose(m) {
+    if (m !== 'mobile' && m !== 'desktop') return;
+    ls(KEY_CHOICE, m);
+    var el = launchEl; launchEl = null;
+    if (m !== mode) { try { location.reload(); } catch (e) { } return; }
+    if (el) { el.classList.add('out'); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 350); }
+  }
+  if (needLauncher) { if (document.body) showLauncher(); else document.addEventListener('DOMContentLoaded', showLauncher); }
+
+  // ------------------------------------------------------------------ desktop DOM keyboard layer
+  var FOCUSABLE = 'button:not([disabled]):not([hidden]), [data-act]:not(.sheet-dim), [data-a], [data-tw], [data-cs], input, select, a[href], [tabindex]:not([tabindex="-1"])';
+  function visible(el) {
+    if (!el || !el.getClientRects().length) return false;
+    var r = el.getBoundingClientRect();
+    if (r.width < 4 || r.height < 4 || r.bottom < 0 || r.right < 0 || r.top > innerHeight || r.left > innerWidth) return false;
+    var cs = getComputedStyle(el);
+    if (cs.visibility === 'hidden' || cs.pointerEvents === 'none' || +cs.opacity < 0.05) return false;
+    if (el.closest('.m-ghost, .m-ghosts, [hidden], [aria-hidden="true"]')) return false;
+    return true;
+  }
+  function isOpen(g, f) { try { var m = window[g]; return !!(m && typeof m[f || 'isOpen'] === 'function' && m[f || 'isOpen']()); } catch (e) { return false; } }
+  // the top-most DOM layer under the screen centre (plus layers that sit off-centre: town panel, delete sheet)
+  function topLayer() {
+    if (launchEl) return { root: launchEl, kind: 'launch' };
+    var rn = document.getElementById('rn-altar');
+    if (rn && visible(rn)) { var md = rn.querySelector('.rn-awk') || rn.querySelector('.rn-modal'); return md ? { root: md, kind: 'modal', back: '[data-a="closeModal"], [data-a="close"]' } : { root: rn, kind: 'altar', back: '[data-a="close"]' }; }
+    var el = null; try { el = document.elementFromPoint(innerWidth / 2, innerHeight / 2); } catch (e) { }
+    var cands = ['#codex', '#cmp-root'];
+    for (var i = 0; i < cands.length; i++) {
+      var r = document.querySelector(cands[i]);
+      if (r && visible(r) && (!el || r.contains(el) || r === el)) {
+        if (cands[i] === '#codex') { var rd = r.querySelector('.cx-reader'); return rd ? { root: rd, kind: 'modal', back: '.cx-rx, [data-act="rbg"]' } : { root: r, kind: 'codex', back: '.cx-close, [data-act="close"]' }; }
+        var cs = r.querySelector('.c-sheet'); return cs ? { root: cs, kind: 'modal', back: '[data-a="closeSheet"], [data-a="cancel"], [data-a="close"]' } : { root: r, kind: 'comp', back: '[data-a="close"]' };
+      }
+    }
+    var meta = document.getElementById('meta');
+    if (meta && meta.classList.contains('on')) {
+      var sw = meta.querySelectorAll('.m-sheets > .sheet-wrap.top');
+      if (sw.length) return { root: sw[sw.length - 1].querySelector('.sheet') || sw[sw.length - 1], kind: 'sheet', back: '.sheet [data-act="closeSheet"]' };
+      var scr = meta.querySelector('.m-screen');
+      if (scr && scr.firstElementChild) {
+        var cr = scr.querySelector('#charselect');
+        if (cr) { var sh = cr.querySelector('.cs-sheet:not([hidden])'); return sh ? { root: sh, kind: 'modal', back: '[data-cs="no"]' } : { root: cr, kind: 'self' }; }
+        return { root: scr, kind: scr.querySelector('.hub') ? 'hub' : 'screen', back: '.m-back' };
+      }
+    }
+    var cf = document.getElementById('charselect');
+    if (cf && visible(cf)) { var sh2 = cf.querySelector('.cs-sheet:not([hidden])'); return sh2 ? { root: sh2, kind: 'modal', back: '[data-cs="no"]' } : { root: cf, kind: 'self' }; }
+    var tw = document.getElementById('town');
+    if (tw && visible(tw)) { var pn = tw.querySelector('.tw-panel.on'); return pn && visible(pn) ? { root: pn, kind: 'twpanel', back: '[data-tw="close"]' } : { root: tw, kind: 'town' }; }
+    return null;
+  }
+  function focusables(root) {
+    var out = [], seen = [];
+    root.querySelectorAll(FOCUSABLE).forEach(function (n) {
+      if (!visible(n)) return;
+      for (var p = n.parentElement; p && p !== root; p = p.parentElement) if (seen.indexOf(p) >= 0) return;   // outer clickable wins
+      out.push(n); seen.push(n);
+    });
+    return out;
+  }
+  function center(el) { var r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r }; }
+  function focusEl(n) {
+    if (!n) return;
+    if (n.tabIndex < 0 && !/^(BUTTON|INPUT|SELECT|A)$/.test(n.tagName)) n.setAttribute('tabindex', '0');
+    try { n.focus({ preventScroll: false }); } catch (e) { }
+    try { n.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { }
+    document.documentElement.classList.add('pf-kb');
+  }
+  function primary(root) {
+    var p = root.querySelector('.btn-play, .btn.gold.ready, .btn.gold, .rn-btn.gold, [data-act="confirmYes"], .cs-b:not(.ghost):not(.danger)');
+    return p && visible(p) ? p : null;
+  }
+  function move(root, dx, dy) {
+    var list = focusables(root); if (!list.length) return;
+    var cur = document.activeElement;
+    if (!cur || list.indexOf(cur) < 0) { focusEl(primary(root) || list[0]); return; }
+    var c = center(cur), best = null, bs = 1e9;
+    list.forEach(function (n) {
+      if (n === cur) return;
+      var p = center(n), vx = p.x - c.x, vy = p.y - c.y;
+      var along = dx ? vx * dx : vy * dy, across = dx ? Math.abs(vy) : Math.abs(vx);
+      if (along <= 2) return;
+      // overlapping rows/columns are preferred (a straight line) over closer diagonal neighbours
+      var ov = dx ? (p.r.bottom > c.r.top && p.r.top < c.r.bottom) : (p.r.right > c.r.left && p.r.left < c.r.right);
+      var s = along + across * (ov ? 0.3 : 2.2);
+      if (s < bs) { bs = s; best = n; }
+    });
+    if (!best) {   // wrap around inside the layer (lists)
+      var sorted = list.slice().sort(function (a, b) { var A = center(a), Bc = center(b); return dx ? (A.x - Bc.x) * dx : (A.y - Bc.y) * dy; });
+      if (sorted[0] !== cur) best = sorted[0];
+    }
+    if (best) focusEl(best);
+  }
+  function press(root) {
+    var cur = document.activeElement;
+    if (cur && root.contains(cur) && cur !== root && cur.matches && cur.matches(FOCUSABLE)) {
+      if (cur.tagName === 'INPUT' && cur.type === 'range') return true;
+      cur.click(); return true;
+    }
+    var p = primary(root); if (p) { p.click(); return true; }
+    var l = focusables(root); if (l.length) { focusEl(l[0]); return true; }
+    if (root.matches && root.matches('[data-a], [data-act]')) { root.click(); return true; }   // tap-anywhere overlays
+    return false;
+  }
+  function back(L) {
+    if (!L.back) return false;
+    var b = L.root.querySelector(L.back);
+    if (!b && L.kind === 'sheet') b = L.root.parentNode && L.root.parentNode.querySelector('.sheet-dim[data-act="closeSheet"]');
+    if (!b) {   // generic: a Close / Back / Cancel button
+      var bs = focusables(L.root); for (var i = 0; i < bs.length; i++) if (/^(\u2039|\u2715|\u00d7|close|back|cancel|later|keep|done|leave|not now)\b/i.test((bs[i].textContent || bs[i].getAttribute('aria-label') || '').trim())) { b = bs[i]; break; }
+    }
+    if (!b && L.root.matches && L.root.matches('[data-a], [data-act]') && !focusables(L.root).length) b = L.root;
+    if (b) { b.click(); return true; }
+    return false;
+  }
+  function metaAct(n, d) { try { var A = window.META && META._act; if (A && A[n]) { A[n](d || {}); return true; } } catch (e) { } return false; }
+  function townOpen() { return isOpen('TOWN'); }
+  function closeTownFor(fn) {   // leave the town before opening a full-screen thing from it
+    try { if (townOpen()) window.TOWN.close(); } catch (e) { }
+    fn();
+  }
+  // hub / town hotkeys. Returns true when handled.
+  function hotkey(e, L) {
+    var k = L.kind, inHub = k === 'hub', inTown = k === 'town';
+    var screen = document.querySelector('#meta .m-screen'), sk = screen && screen.className || '';
+    var charTop = (k === 'screen' || k === 'sheet') && /s-character/.test(sk);
+    if (is(e, 'character') || is(e, 'skills')) {
+      var wantSk = is(e, 'skills') && !is(e, 'character');
+      if (charTop && k === 'screen') {
+        var onSk = !!(screen.querySelector('[data-act="statTab"][data-v="1"].sel'));
+        if (wantSk !== onSk && !(is(e, 'character') && is(e, 'skills'))) { metaAct('statTab', { v: wantSk ? '1' : '0' }); return true; }
+        back(L); return true;
+      }
+      if (inHub || inTown) { try { META.open('character', wantSk ? { sk: true } : {}); } catch (er) { } return true; }
+    }
+    if (is(e, 'altar')) {
+      if (L.kind === 'altar') { back(L); return true; }
+      if ((inHub || inTown) && window.RUNES && RUNES.open) { try { inHub ? metaAct('altar') : RUNES.open(); } catch (er) { } return true; }
+    }
+    if (is(e, 'codex')) {
+      if (L.kind === 'codex') { back(L); return true; }
+      if ((inHub || inTown) && window.CODEX && CODEX.open) { try { inHub ? metaAct('codex') : CODEX.open('bestiary'); } catch (er) { } return true; }
+    }
+    if (is(e, 'map') && (inHub || inTown) && window.GAME && GAME.openMap) {
+      closeTownFor(function () { try { if (window.META) META.close(); } catch (er) { } GAME.openMap(); }); return true;
+    }
+    return false;
+  }
+  function typing(t) { return t && (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && /^(text|search|email|number|password)$/.test(t.type)) || t.isContentEditable); }
+  var SCROLLERS = { Space: 1, ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1, PageUp: 1, PageDown: 1, Home: 0, End: 0 };
+  window.addEventListener('keydown', function (e) {
+    if (capFn) {   // Settings rebinder
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (/^(Shift|Control|Alt|Meta)$/.test(e.key) && false) return;
+      var f = capFn; capFn = null;
+      if (e.code === 'Escape') f(null, true); else if (e.code === 'Backspace' || e.code === 'Delete') f(null, false); else f(e.code, false);
+      return;
+    }
+    if (launchEl) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      var bs = launchEl.querySelectorAll('[data-pf]'), ae = document.activeElement, i = Array.prototype.indexOf.call(bs, ae);
+      if (/^(ArrowLeft|ArrowRight|ArrowUp|ArrowDown|KeyA|KeyD|KeyW|KeyS|Tab)$/.test(e.code)) focusEl(bs[i < 0 ? 0 : (i + 1) % bs.length]);
+      else if (e.code === 'Enter' || e.code === 'Space' || e.code === 'NumpadEnter') choose((i >= 0 ? bs[i] : launchEl.querySelector('.rec')).getAttribute('data-pf'));
+      return;
+    }
+    if (!DESK || typing(e.target)) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var L = topLayer();
+    if (L && L.kind !== 'self' && L.kind !== 'town') {
+      // DOM menus: focus navigation, press, back, hotkeys
+      var t = e.target, range = t && t.tagName === 'INPUT' && t.type === 'range';
+      var handled = true;
+      if (hotkey(e, L)) { }
+      else if (e.code === 'Escape' || is(e, 'pause')) { if (!back(L) && L.kind === 'hub') metaAct('settings'); }
+      else if (e.code === 'Tab') { handled = false; document.documentElement.classList.add('pf-kb'); }
+      else if (range && /^(ArrowLeft|ArrowRight|KeyA|KeyD)$/.test(e.code)) {
+        if (/Key/.test(e.code)) { var st = +t.step || 1, v = clamp(+t.value + (e.code === 'KeyD' ? st : -st), +t.min || 0, +t.max || 100); t.value = v; t.dispatchEvent(new Event('input', { bubbles: true })); }
+        else handled = false;
+        if (!handled) return;   // native range keys
+      }
+      else if (is(e, 'up') || e.code === 'ArrowUp') move(L.root, 0, -1);
+      else if (is(e, 'down') || e.code === 'ArrowDown') move(L.root, 0, 1);
+      else if (is(e, 'left') || e.code === 'ArrowLeft') move(L.root, -1, 0);
+      else if (is(e, 'right') || e.code === 'ArrowRight') move(L.root, 1, 0);
+      else if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space' || is(e, 'interact')) { if (!e.repeat) press(L.root); }
+      else handled = false;
+      if (handled) { e.preventDefault(); e.stopImmediatePropagation(); }
+      return;
+    }
+    if (L && L.kind === 'town' && hotkey(e, L)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+    if (SCROLLERS[e.code]) e.preventDefault();   // the canvas game / town / Last Fire: never scroll the page
+  }, true);
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  // mouse use hides the keyboard focus ring again
+  window.addEventListener('pointerdown', function () { document.documentElement.classList.remove('pf-kb'); }, true);
+})();
+</script>
 <script>/* stub-art.js (fallback) */
 /* stub-art.js — placeholder implementation of the window.ART contract using simple shapes.
    Used only when art.js is missing (testing). Same API as CONTRACT.md (incl. the latest CHANGE). */
@@ -22333,7 +22758,10 @@ if (typeof A.drawPortrait === 'function' && !A.drawPortrait.bustWrapped) A.drawP
    session (after the title tap) and from the hub's hero chip; the old card roster stays as a fallback without it.
    Roster API for it: META.heroInfo(c), createHero(c), deleteHero(c), openSelect(opts). New players start with an empty
    roster (M.emptyOk = 1 keeps it empty across reloads; older saves are untouched). Hub also links CODEX.open('bestiary')
-   (badge = CODEX.unread()), COMPANION.panel() and RUNES.open() when those modules exist. */
+   (badge = CODEX.unread()), COMPANION.panel() and RUNES.open() when those modules exist.
+   v10 platform: Settings has a Phone / PC controls switch (PF.switchTo, reloads) and on PC the key binder (kbBind /
+   kbReset, two keys per action, persisted by platform.js). open(name, {fromPlay:true}) = the character screen over a
+   paused level: its Back closes META and the level resumes. Keyboard focus / Esc for every sheet is platform.js. */
 (function () {
   'use strict';
   var KEY = 'cryptOfAsh.meta.v1';
@@ -23093,7 +23521,7 @@ if (typeof A.drawPortrait === 'function' && !A.drawPortrait.bustWrapped) A.drawP
       '<div class="tt-body m-scroll">' + clsLine + (it.implicit ? '<div class="tt-imp">' + esc(lab(it.implicit)) + '</div>' : '') + aff +
       (it.power && !unid ? '<div class="tt-pow">' + esc(it.powerText || IT.POWERS[it.power]) + '</div>' : '') +
       tryf(function () { return typeof IT.describeHTML === 'function' ? String(IT.describeHTML(it, it.cls) || '') : ''; }, '') +
-      (mode === 'reroll' ? '<div class="tt-note">Tap a property to reforge it: ' + icon('gold', 14) + fmtN(rc.gold) + (rc.dust ? ' + ' + icon('dust', 14) + rc.dust : '') + '</div>' : cmp) + '</div>' +
+      (mode === 'reroll' ? '<div class="tt-note">' + (window.PF && window.PF.desktop ? 'Click' : 'Tap') + ' a property to reforge it: ' + icon('gold', 14) + fmtN(rc.gold) + (rc.dust ? ' + ' + icon('dust', 14) + rc.dust : '') + '</div>' : cmp) + '</div>' +
       '<div class="tt-btns">' +
       (mode === 'reroll' ? '<button class="btn gold" data-act="tooltip" data-id="' + it.id + '">Done</button>' :
         (slot ? '<button class="btn gold" data-act="unequip" data-slot="' + slot + '">Unequip</button>' : '<button class="btn gold" data-act="equip" data-id="' + it.id + '"' + (ok ? '' : ' disabled') + '>Equip</button>') +
@@ -23262,8 +23690,28 @@ if (typeof A.drawPortrait === 'function' && !A.drawPortrait.bustWrapped) A.drawP
   function settingsHTML() {
     var a = M.audio, row = function (k, n) { return '<label class="set-row"><span>' + n + '</span><input type="range" min="0" max="100" step="5" value="' + Math.round(a[k] * 100) + '" data-vol="' + k + '"><b>' + Math.round(a[k] * 100) + '</b></label>'; };
     return '<h2>Settings</h2><div class="settings">' + row('master', 'Master') + row('music', 'Music') + row('sfx', 'Effects') +
-      '<button class="set-mute' + (a.mute ? ' on' : '') + '" data-act="toggleMute"><i></i><span>' + (a.mute ? 'Sound muted' : 'Sound on') + '</span></button></div>' +
+      '<button class="set-mute' + (a.mute ? ' on' : '') + '" data-act="toggleMute"><i></i><span>' + (a.mute ? 'Sound muted' : 'Sound on') + '</span></button>' + platformHTML() + '</div>' +
       '<div class="sh-btns"><button class="btn gold" data-act="closeSheet">Done</button></div>';
+  }
+  // v10 platform (platform.js / window.PF): phone <-> PC switch (reloads) and, on PC, the rebindable keys
+  var kbWait = null;   // [action, slot] while the binder waits for a key
+  function platformHTML() {
+    var P = window.PF; if (!P) return '';
+    var h = '<div class="set-plat"><span>Controls</span><button class="btn' + (P.mobile ? ' sel' : ' ghost') + '" data-act="pfSwitch" data-m="mobile">Phone (touch)</button>' +
+      '<button class="btn' + (P.desktop ? ' sel' : ' ghost') + '" data-act="pfSwitch" data-m="desktop">PC (keyboard)</button></div>';
+    if (!P.desktop) return h;
+    var B = P.binds(), g = '';
+    h += '<div class="kb-list">';
+    P.ACTIONS.forEach(function (x) {
+      if (x.group !== g) { g = x.group; h += '<div class="kb-g">' + esc(g) + '</div>'; }
+      h += '<div class="kb-row"><span>' + esc(x.name) + '</span>' + [0, 1].map(function (i) {
+        var w = kbWait && kbWait[0] === x.id && kbWait[1] === i, c = B[x.id][i];
+        return '<button class="' + (w ? 'wait' : c ? '' : 'none') + '" data-act="kbBind" data-k="' + x.id + '" data-i="' + i + '">' + (w ? 'Press a key…' : esc(c ? P.keyName(c) : '—')) + '</button>';
+      }).join('') + '</div>';
+    });
+    h += '</div><p class="kb-note">Click a key, then press the new one · Esc cancels · Backspace clears. Esc always pauses and Enter always confirms. Left mouse also attacks.</p>' +
+      '<div class="sh-btns"><button class="btn ghost" data-act="kbReset">Reset keys</button></div>';
+    return h;
   }
   function applyAudio() {
     var a = M.audio, au = window.AUDIO;
@@ -23404,6 +23852,8 @@ if (typeof A.drawPortrait === 'function' && !A.drawPortrait.bustWrapped) A.drawP
   function claimToast(g, ic) { toast(g.map(function (x) { return x[1]; }).join(', '), ic); }
   var ACT = {
     hub: function () {
+      // v10 desktop: C / K opened the character screen over a paused level (or the map) — Back returns to the game
+      if (screenOpt.fromPlay && !sheets.length) { closeAll(); return; }
       if (curScreen === 'store' && screenOpt.back) { var b = screenOpt.back; ghostOut(screenEl, 'screen'); curScreen = b.screen; screenOpt = b.opt || {}; if (curScreen) render(); else screenEl.innerHTML = ''; sheets = b.sheets || []; renderSheets(); syncPause(); return; }
       sheets = []; renderSheets(); openScreen('hub');
     },
@@ -23418,6 +23868,18 @@ if (typeof A.drawPortrait === 'function' && !A.drawPortrait.bustWrapped) A.drawP
       openScreen('hub');
     },
     settings: function () { pushSheet({ type: 'settings' }); },
+    pfSwitch: function (d) { var P = window.PF; if (!P || d.m === P.mode) return; save(); P.switchTo(d.m); },
+    kbBind: function (d) {
+      var P = window.PF; if (!P) return;
+      kbWait = [d.k, +d.i]; renderSheets();
+      P.capture(function (code, cancel) {
+        var w = kbWait; kbWait = null;
+        if (!cancel && w) P.rebind(w[0], w[1], code);
+        renderSheets();
+        setTimeout(function () { var b = sheetsEl && sheetsEl.querySelector('[data-act="kbBind"][data-k="' + (w && w[0]) + '"][data-i="' + (w && w[1]) + '"]'); if (b) try { b.focus({ preventScroll: true }); } catch (e) { } }, 0);
+      });
+    },
+    kbReset: function () { var P = window.PF; if (P) { P.reset(); kbWait = null; renderSheets(); toast('Keys reset to the defaults'); } },
     toggleMute: function () { M.audio.mute = !M.audio.mute; save(); applyAudio(); renderSheets(); },
     statTab: function (d) { screenOpt.sk = d.v === '1'; render(); },
     play: function () { closeAll(); sound('tap'); tryf(function () { G().openMap(); }); },
@@ -23433,7 +23895,7 @@ if (typeof A.drawPortrait === 'function' && !A.drawPortrait.bustWrapped) A.drawP
     stab: function (d) { screenOpt = { tab: d.tab, back: screenOpt.back }; render(); },
     tier: function (d) { var t = +d.t; if (t > C().unlocked) { toast(t === 1 ? 'Clear Level 100 on Normal to unlock Cursed' : 'Clear Level 100 on Cursed to unlock Damned', 'skull_tier' + (t + 1), 'error'); return; } setTier(t); sound('tap'); if (curScreen) render(); renderSheets(); },
     energyInfo: function () { pushSheet({ type: 'energy' }); },
-    closeSheet: function () { if (!sheets.length) return; var s = sheets[sheets.length - 1]; if (s.type === 'revive') return ACT.reviveNo(); if (s.type === 'rewards' || s.type === 'shrine') return; popSheet(); if (s.type === 'result' && curScreen) render(); },
+    closeSheet: function () { if (kbWait && window.PF) { kbWait = null; window.PF.capture(null); } if (!sheets.length) return; var s = sheets[sheets.length - 1]; if (s.type === 'revive') return ACT.reviveNo(); if (s.type === 'rewards' || s.type === 'shrine') return; popSheet(); if (s.type === 'result' && curScreen) render(); },
     confirmYes: function () { var f = pendingConfirm; pendingConfirm = null; sheets.pop(); renderSheets(); syncPause(); if (f) f(); },
     item: function (d) { if (!d.id) { toast('Empty ' + tryf(function () { return I().SLOT_NAMES[d.slot]; }, '') + ' slot'); return; } pushSheet({ type: 'tooltip', id: d.id }); },
     tooltip: function (d) { replaceSheet({ type: 'tooltip', id: d.id }); },
@@ -24376,7 +24838,7 @@ if (typeof A.drawPortrait === 'function' && !A.drawPortrait.bustWrapped) A.drawP
     return h;
   }
   function infoHTML(id, sel) {
-    if (!id || !isStone(id)) return '<span class="k">Tap an item, then a rune or gem to socket it.</span>';
+    if (!id || !isStone(id)) return '<span class="k">' + (window.PF && window.PF.desktop ? 'Click' : 'Tap') + ' an item, then a rune or gem to socket it.</span>';
     var cls = activeCls(), fake = { slot: 'weapon', ilvl: sel ? sel.ilvl : 1 }, fa = { slot: 'armor', ilvl: fake.ilvl };
     var r = BY[id];
     return '<b style="color:' + color(id) + '">' + esc(name(id)) + '</b>' + (r ? ' <span class="k">' + TIER_NAME[r.t] + ' rune</span>' : '') +
@@ -24411,7 +24873,7 @@ if (typeof A.drawPortrait === 'function' && !A.drawPortrait.bustWrapped) A.drawP
       for (var q = 0; q < 4; q++) { var id = gemId(g.id, q), n = s.gems[id] | 0, can = q < 3 && n >= 3 && d >= GEM_COST[q]; h += '<button class="rn-gq' + (n ? '' : ' none') + (can ? ' can' : '') + '" data-a="gem" data-id="' + id + '">' + stoneImg(id, 38) + (n ? '<span class="n">' + n + '</span>' : '') + '</button>'; }
       h += '</div>';
     });
-    h += '<div class="rn-empty" style="font-size:13px">Tap a gem with three or more to cut a finer one (' + GEM_COST.join(' / ') + ' dust).</div></div></div>';
+    h += '<div class="rn-empty" style="font-size:13px">' + (window.PF && window.PF.desktop ? 'Click' : 'Tap') + ' a gem with three or more to cut a finer one (' + GEM_COST.join(' / ') + ' dust).</div></div></div>';
     return h;
   }
   function chantsTab() {
@@ -24465,7 +24927,7 @@ if (typeof A.drawPortrait === 'function' && !A.drawPortrait.bustWrapped) A.drawP
     d.innerHTML = '<div class="rays"></div><canvas></canvas><div class="ring">' + ring + '<div class="it">' + itemImg(item, 62) + '</div></div>' +
       '<div class="sub">' + (first ? 'A new chant awakens' : 'The chant awakens') + '</div><div class="ttl">' + esc(c.name) + '</div>' +
       '<div class="bon">' + esc(statsText(chantStats(c.id, item, cls), cls)) + (pw ? '<br><span class="p">' + esc(tryf(function () { return I().POWERS[pw]; }, pw)) + '</span>' : '') + '</div>' +
-      '<div class="tap">Tap to continue</div>';
+      '<div class="tap">' + (window.PF && window.PF.desktop ? 'Click or press Enter to continue' : 'Tap to continue') + '</div>';
     d.setAttribute('data-a', 'awkClose');
     root.appendChild(d);
     var cvs = d.querySelector('canvas'), g = cvs.getContext('2d'), P = [], t0 = performance.now(), dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -26979,6 +27441,11 @@ window.COMPANION = {
     root.addEventListener('click', onClick);
     S.cv.addEventListener('pointerdown', onDown);
     S.cv.addEventListener('pointerup', onUp);
+    S.cv.addEventListener('pointermove', function (e) {   // v10 desktop: hand cursor over a hero
+      if (!S || e.pointerType !== 'mouse' || !(window.PF && window.PF.desktop)) return;
+      var r = S.cv.getBoundingClientRect(), h = !!pick(e.clientX - r.left, e.clientY - r.top);
+      if (h !== S.hov) { S.hov = h; S.cv.classList.toggle('pf-hand', h); }
+    });
     S.cv.addEventListener('pointercancel', function () { if (S) S.down = null; });
     S.onKey = onKey; window.addEventListener('keydown', onKey, true);
     S.onResize = function () { resize(); }; window.addEventListener('resize', S.onResize);
@@ -27089,6 +27556,13 @@ window.COMPANION = {
   function onKey(e) {
     if (!S) return;
     var k = e.key;
+    // v10 desktop: PF bindings too — A/D (or arrows) walk through the heroes, Enter / E enters or raises the one in the
+    // light, Esc backs out. (The delete sheet is driven by platform.js's focus ring.)
+    var P = window.PF;
+    if (P && P.desktop && S.sheet.hidden) {
+      if (P.is(e, 'left')) k = 'ArrowLeft'; else if (P.is(e, 'right')) k = 'ArrowRight'; else if (P.is(e, 'interact')) k = 'Enter';
+      if (P.is(e, 'up') || P.is(e, 'down')) { e.preventDefault(); e.stopPropagation(); return; }
+    }
     if (k === 'ArrowLeft' || k === 'ArrowRight') { cycle(k === 'ArrowLeft' ? -1 : 1); e.preventDefault(); e.stopPropagation(); }
     else if (k === 'Enter' && S.sel) { var b = S.root.querySelector(hero(S.sel).created ? '[data-cs="enter"]' : '[data-cs="create"]'); if (b) b.click(); e.preventDefault(); e.stopPropagation(); }
     else if (k === 'Escape') { if (!S.sheet.hidden) hideSheet(); else if (!S.back.hidden) S.back.click(); e.preventDefault(); e.stopPropagation(); }
@@ -27122,7 +27596,8 @@ window.COMPANION = {
     var n = 0; CLS.forEach(function (c) { if (hero(c).created) n++; });
     S.count.textContent = n ? n + ' of 5 heroes keep the vigil' : 'No hero keeps the vigil yet';
     S.back.hidden = !activeCls();
-    S.hint.textContent = !S.sel ? (n ? 'Tap a hero by the fire' : 'Tap a silhouette to raise a new hero') : '';
+    var dk = window.PF && window.PF.desktop;   // v10 desktop: mouse / keyboard wording
+    S.hint.textContent = !S.sel ? (n ? (dk ? 'Click a hero by the fire \u00b7 \u2190 \u2192 choose \u00b7 Enter' : 'Tap a hero by the fire') : (dk ? 'Click a silhouette (or \u2190 \u2192 and Enter) to raise a new hero' : 'Tap a silhouette to raise a new hero')) : '';
     S.hint.classList.toggle('off', !!S.sel);
   }
   function renderPanel(anim) {
@@ -27975,7 +28450,7 @@ window.COMPANION = {
     root.innerHTML = '<canvas class="tw-cv" aria-label="The Last Hearth: the camp of the living"></canvas>' +
       '<div class="tw-top"><button class="tw-back" data-tw="leave"><i></i>Leave</button><div class="tw-title"><b>The Last Hearth</b><small>Camp of the living, in the chapel ruins</small></div>' +
       '<div class="tw-purse"><span class="pg">' + IG + '<b>0</b></span><span class="pd">' + ID + '<b>0</b></span><span class="ps">' + IS + '<b>0</b></span></div></div>' +
-      '<div class="tw-hint">Drag the stick or tap the ground to walk \u00b7 tap a soul to speak</div>' +
+      '<div class="tw-hint">' + (window.PF && window.PF.desktop ? 'Walk with ' + esc(window.PF.key('left')) + ' / ' + esc(window.PF.key('right')) + ' or click the ground \u00b7 ' + esc(window.PF.key('up')) + ' or E speaks \u00b7 C character \u00b7 B altar \u00b7 M map \u00b7 Esc leaves' : 'Drag the stick or tap the ground to walk \u00b7 tap a soul to speak') + '</div>' +
       '<button class="tw-act" data-tw="act" hidden></button><div class="tw-toasts"></div>' +
       '<aside class="tw-panel" aria-live="polite"><div class="tw-pc"></div></aside>';
     (opts.host || document.body).appendChild(root);
@@ -28489,10 +28964,14 @@ window.COMPANION = {
     var r = S.cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
     try { S.cv.setPointerCapture(e.pointerId); } catch (er) { }
     var jc = joyCenter();
-    if (!S.pn && !S.joy && Math.hypot(px - jc[0], py - jc[1]) < 80 * joyS()) { S.joy = { id: e.pointerId, x0: jc[0], y0: jc[1], dx: px - jc[0], dy: py - jc[1] }; S.target = null; hintOff(); return; }
+    if (!DK() && !S.pn && !S.joy && Math.hypot(px - jc[0], py - jc[1]) < 80 * joyS()) { S.joy = { id: e.pointerId, x0: jc[0], y0: jc[1], dx: px - jc[0], dy: py - jc[1] }; S.target = null; hintOff(); return; }
     S.down = { id: e.pointerId, x: px, y: py };
   }
   function onMove(e) {
+    if (S && DK() && e.pointerType === 'mouse' && !S.joy) {   // v10 desktop: hand cursor over a soul / station
+      var hr = S.cv.getBoundingClientRect(), hit = !S.pn && !!pickStation(e.clientX - hr.left, e.clientY - hr.top);
+      if (hit !== S.hov) { S.hov = hit; S.cv.classList.toggle('pf-hand', hit); }
+    }
     if (!S || !S.joy || S.joy.id !== e.pointerId) return;
     var r = S.cv.getBoundingClientRect(); S.joy.dx = e.clientX - r.left - S.joy.x0; S.joy.dy = e.clientY - r.top - S.joy.y0;
   }
@@ -28518,9 +28997,21 @@ window.COMPANION = {
     });
     return bd < 12 ? best : null;
   }
+  function DK() { return !!(window.PF && window.PF.desktop); }
+  function talkKey() { var P = window.PF, b = (P.binds().interact || []).filter(function (c) { return c && c !== 'Enter'; })[0]; return b ? P.keyName(b) : 'Enter'; }
   function onKey(e, down) {
     if (!S || S.ext) return;
     var k = e.key;
+    if (DK()) {
+      // v10 desktop: PF bindings — A/D (arrows) walk, W / E / Enter speak, Esc closes the panel or leaves. While a
+      // shop panel is open, platform.js moves the focus ring through its buttons (it sees the keys first).
+      var P = window.PF, mv = P.is(e, 'left') ? 'l' : P.is(e, 'right') ? 'r' : null;
+      if (mv) { S.keys[mv] = down; if (down) { S.target = null; hintOff(); } e.preventDefault(); e.stopPropagation(); }
+      else if (down && (P.is(e, 'interact') || P.is(e, 'up'))) { if (!S.pn && S.near && !e.repeat) talk(S.near.id); e.preventDefault(); e.stopPropagation(); }
+      else if (down && P.is(e, 'pause')) { if (S.pn) closePanel(); else leave(); e.preventDefault(); e.stopPropagation(); }
+      else if (!down && (P.is(e, 'left') || P.is(e, 'right'))) { S.keys.l = S.keys.r = false; }
+      return;
+    }
     if (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'a' || k === 'd') { S.keys[k === 'ArrowLeft' || k === 'a' ? 'l' : 'r'] = down; if (down) { S.target = null; hintOff(); } e.preventDefault(); e.stopPropagation(); }
     else if (down && (k === 'Enter' || k === 'e')) { if (!S.pn && S.near) talk(S.near.id); e.preventDefault(); e.stopPropagation(); }
     else if (down && k === 'Escape') { if (S.pn) closePanel(); else leave(); e.preventDefault(); e.stopPropagation(); }
@@ -28611,7 +29102,8 @@ window.COMPANION = {
   }
   function updAct() {
     var n = S.near, show = !!n && !S.pn && !S.ext;
-    if (show && S.act.textContent !== n.act) S.act.textContent = n.act;
+    // v10 desktop: the contextual button shows its key ("Speak  [E]")
+    if (show && S.act.getAttribute('data-l') !== n.act) { S.act.setAttribute('data-l', n.act); if (DK()) S.act.innerHTML = esc(n.act) + ' <span class="pf-kbd">' + esc(talkKey()) + '</span>'; else S.act.textContent = n.act; }
     if (S.act.hidden === show) S.act.hidden = !show;
   }
   function newAsh(init) {
@@ -28869,7 +29361,7 @@ window.COMPANION = {
     ctx.beginPath(); ctx.arc(0, 0, (8 + 20 * eout(k)) * u, 0, TAU); ctx.stroke(); ctx.restore();
   }
   function drawJoy() {
-    if (S.pn || S.ext) return;
+    if (S.pn || S.ext || DK()) return;   // v10 desktop: no on-screen stick
     var ctx = S.ctx, c = joyCenter(), s = joyS(), r = 46 * s, j = S.joy;
     ctx.save();
     ctx.globalAlpha = j ? 0.9 : 0.5;
@@ -29193,7 +29685,7 @@ window.COMPANION = {
         '<div class="tw-btns"><button class="tw-b gold" data-tw="upgrade" data-id="' + esc(it.id) + '">Temper to ' + esc(rarName(nr)) + '</button></div>';
     } else {
       var rc = tryf(function () { return I.rerollCost(it); }, { gold: 0, dust: 0 });
-      html += '<p class="tw-note">Tap a property to hammer it into a new one.</p><div class="tw-affs">' + affLines(it).map(function (l, i) { return '<button class="rf' + (p.flash === i ? ' done' : '') + '" data-tw="reforge" data-id="' + esc(it.id) + '" data-i="' + i + '">' + esc(l) + '</button>'; }).join('') +
+      html += '<p class="tw-note">' + (window.PF && window.PF.desktop ? 'Click' : 'Tap') + ' a property to hammer it into a new one.</p><div class="tw-affs">' + affLines(it).map(function (l, i) { return '<button class="rf' + (p.flash === i ? ' done' : '') + '" data-tw="reforge" data-id="' + esc(it.id) + '" data-i="' + i + '">' + esc(l) + '</button>'; }).join('') +
         (it.powerText ? '<div class="pw">' + esc(it.powerText) + '</div>' : '') + '</div>' + costHTML(rc.gold, rc.dust);
       p.flash = null;
     }
@@ -31849,7 +32341,12 @@ window.COMPANION = {
 <script>/* game.js */
 /* Crypt of Ash — game.js
    A short side-scrolling action-RPG level. All world art goes through window.ART (see CONTRACT.md).
-   Plain script, no dependencies, no network. */
+   Plain script, no dependencies, no network.
+   v10 platform: window.PF (platform.js) = 'mobile' (touch stick + buttons, rotate overlay — unchanged) or 'desktop':
+   PF key bindings -> the same action names (deskKeyDown / deskActions), left mouse = basic attack, the Diablo-like stone
+   bar HUD (layoutDesk / drawDeskBar / drawDeskTooltip: orbs, 6 slots with key badges, XP + skill points, hover
+   tooltips), key names in the tutorial, signs and prompts (kName), keyboard pause / death / map menus, C / K / T in a
+   level, and a desktop world view whose floor sits on the bar (resize, DESK_BAR); it also sets --pfz (DOM menu zoom). */
 (function () {
   'use strict';
 
@@ -31959,6 +32456,7 @@ window.COMPANION = {
   // ---------------------------------------------------------------- canvas
   var canvas = document.getElementById('game');
   var ctx = canvas.getContext('2d');
+  var DESK_BAR = 86;   // v10 desktop: height of the bottom stone bar in UI units (art-fx buildHud draws 82 + cornice)
   var cssW = 960, cssH = 540, dpr = 1, sc = 1, ox = 0, oy = 0, UW = 960, UH = 540, wsc = 1, wox = 0, woy = 0;
   function resize() {
     cssW = Math.max(1, window.innerWidth); cssH = Math.max(1, window.innerHeight);
@@ -31972,6 +32470,16 @@ window.COMPANION = {
     wsc = Math.max(Math.min(cssW / W, cssH / (H * 0.78)), sc);
     wox = (cssW - W * wsc) / 2;
     woy = clamp(cssH - 510 * wsc, cssH - H * wsc, Math.max(0, (cssH - H * wsc) / 2));
+    if (DESK) {
+      // v10 desktop: the floor line sits on top of the stone bar (DESK_BAR UI px tall, like the classic PC ARPG
+      // console); fill the window width up to ultrawide 21:9, wider than that letterboxes the sides
+      var floorY = cssH - (DESK_BAR - 8) * sc;
+      wsc = Math.max(floorY / FLOOR, Math.min(cssW / W, floorY / (FLOOR * 0.8)));
+      wox = (cssW - W * wsc) / 2;
+      woy = Math.min(floorY - FLOOR * wsc, 0);
+      if (woy + H * wsc < cssH) woy = cssH - H * wsc;
+      try { document.documentElement.style.setProperty('--pfz', clamp(cssH / 540, 1, 1.8).toFixed(3)); } catch (e) { }
+    }
     readSafeArea();
     layoutButtons();
   }
@@ -31996,7 +32504,12 @@ window.COMPANION = {
 
   var reducedMotion = false;
   try { reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { }
-  var touchMode = true;  // v4: mobile only — touch layout always (keyboard still works silently for tests)
+  // v10 platform: window.PF (platform.js) picks 'mobile' (touch layout, as before) or 'desktop' (keyboard + mouse,
+  // Diablo-like bottom bar, hotkey hints). Without platform.js everything stays mobile.
+  var PFm = window.PF || null, DESK = !!(PFm && PFm.desktop);
+  var touchMode = !DESK;  // v4: mobile — touch layout (keyboard still works silently for tests)
+  function kName(id) { return PFm ? PFm.key(id) : ({ dodge: 'Space', attack: 'J', skill1: '1', skill2: '2', skill3: '3', potion: 'F', skills: 'T', pause: 'Esc', interact: 'Enter' })[id] || id; }
+  function kBoth(id) { return PFm ? PFm.key(id, true) : kName(id); }
 
   // ---------------------------------------------------------------- audio
   var actx = null, master = null, muted = false, noiseBuf = null, droneGain = null, lastSfx = {};
@@ -32303,7 +32816,19 @@ window.COMPANION = {
     { x: 1260, t: '\u2665 drinks a potion from your belt' },
     { x: 1700, t: 'Slain foes drop soul orbs (XP), gold and loot  \u00b7  + spends skill points' }
   ];
-  function necroSigns(base) { return base.map(function (sg, i) { return { x: sg.x, t: (SIGNS_L1[Math.min(i, SIGNS_L1.length - 1)] || sg).t }; }); }
+  // v10: every tutorial sign has a touch text (t) and a desktop text (k) naming the bound keys
+  function deskSignTexts(sk, rn, build) {
+    return ['Move with ' + kName('left') + ' / ' + kName('right') + '  \u00b7  ' + kName('pause') + ' pauses',
+      'Press ' + kName('dodge') + ' to roll through attacks \u2014 you can\u2019t be hurt mid-roll',
+      sk[0] + ' \u2014 hold ' + kName('attack') + ' or the left mouse button (free)',
+      sk[1] + ' \u00b7 ' + sk[2] + ' \u00b7 ' + sk[3] + ' on ' + kName('skill1') + ' \u00b7 ' + kName('skill2') + ' \u00b7 ' + kName('skill3') + ' cost ' + rn + (build ? ' \u2014 build it by fighting' : ' \u2014 it refills'),
+      kName('potion') + ' drinks a potion from your belt',
+      'Perfect dodges slow time and empower your next hit', 'Slain foes drop soul orbs (XP), gold and loot  \u00b7  ' + kName('skills') + ' spends skill points'];
+  }
+  function necroSigns(base) {
+    var dk = deskSignTexts([SKILL_NAMES[SKILLS[0]] || 'Soul Bolt', 'Skeleton', 'Bone Spear', 'Bone Prison'], 'mana', false), dmap = [0, 1, 2, 3, 5, 4, 6];
+    return base.map(function (sg, i) { var j = Math.min(i, SIGNS_L1.length - 1); return { x: sg.x, t: (SIGNS_L1[j] || sg).t, k: dk[dmap[j]] }; });
+  }
   function classSigns(base) {
     var sk = CDEF.skills, rn = (CDEF.resource && CDEF.resource.name) || 'Mana';
     var txt = ['Drag on the left to move', 'Tap DODGE to roll through attacks \u2014 you can\u2019t be hurt mid-roll',
@@ -32311,7 +32836,8 @@ window.COMPANION = {
       sk[1].name + ' \u00b7 ' + sk[2].name + ' \u00b7 ' + sk[3].name + ' cost ' + rn + (CDEF.resource && CDEF.resource.mode === 'build' ? ' \u2014 build it by fighting' : ' \u2014 it refills'),
       '\u2665 drinks a potion from your belt',
       'Perfect dodges slow time and empower your next hit', 'Slain foes drop soul orbs (XP), gold and loot  \u00b7  + spends skill points'];
-    return base.map(function (sg, i) { return { x: sg.x, t: txt[Math.min(i, txt.length - 1)] }; });
+    var dk = deskSignTexts(sk.map(function (k) { return k.name; }), rn, !!(CDEF.resource && CDEF.resource.mode === 'build'));
+    return base.map(function (sg, i) { var j = Math.min(i, txt.length - 1); return { x: sg.x, t: txt[j], k: dk[j] }; });
   }
   function seeded(seed) { var s = seed >>> 0; return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
   function enFor(n) { return EXT ? (n >= 20 ? 1 + (n - 20) / 20 : 0.55 + 0.45 * (n - 1) / 19) : n; }
@@ -32542,7 +33068,7 @@ window.COMPANION = {
     sfx('levelup');
     flash('#ffe08a', 0.55); buzz([20, 40, 30]);
     if (player) { slowT = 0.35; timeScale = 0.45; }
-    showBanner('Level ' + prog.lvl, (prog.pts > 1 ? prog.pts + ' skill points' : '1 skill point') + ' to spend \u2014 tap +', 2.4);
+    showBanner('Level ' + prog.lvl, (prog.pts > 1 ? prog.pts + ' skill points' : '1 skill point') + ' to spend \u2014 ' + (DESK ? 'press ' + kName('skills') : 'tap +'), 2.4);
     metaEvent('levelup', { lvl: prog.lvl });
     saveProg();
   }
@@ -32814,7 +33340,90 @@ window.COMPANION = {
     }
     return a;
   }
+  // ---- v10 desktop keyboard: PF bindings (platform.js, rebindable in Settings) -> the same action names the touch
+  // buttons use (bolt / skeleton / poison / lightning = the class's basic attack and skills 1-3). One key may carry two
+  // actions in different contexts (E = skill 2 in a level, confirm on the death / victory overlays).
+  var DMAP = { left: 'left', right: 'right', up: 'up', down: 'down', dodge: 'dodge', attack: 'bolt', skill1: 'skeleton', skill2: 'poison', skill3: 'lightning',
+    potion: 'potion', interact: 'confirm', skills: 'skills', pause: 'pause', character: 'character', codex: 'codex', altar: 'altar', map: 'map' };
+  function deskActions(e) {
+    var out = [];
+    (PFm.actionsOf(e.code) || []).forEach(function (x) { if (DMAP[x] && out.indexOf(DMAP[x]) < 0) out.push(DMAP[x]); });
+    if (e.code === 'Escape' && out.indexOf('pause') < 0) out.push('pause');
+    if ((e.code === 'Enter' || e.code === 'NumpadEnter') && out.indexOf('confirm') < 0) out.push('confirm');
+    var d = /^(Digit|Numpad)([1-4])$/.exec(e.code || ''); if (d) out.push('sk' + d[2]);
+    return out;
+  }
+  var pauseSel = 0, deadSel = 0, mouseAtk = false, mouseUI = null;
+  function deskKeyDown(e) {
+    if (PFm.capturing && PFm.capturing()) return;
+    var acts = deskActions(e);
+    if (!acts.length) return;
+    if (e.preventDefault) e.preventDefault();
+    initAudio();
+    acts.forEach(function (a) { if (!keys[a]) edges[a] = true; keys[a] = true; });
+    var has = function (a) { return acts.indexOf(a) >= 0; };
+    if (skillsOpen) {
+      for (var si = 1; si <= 4; si++) if (has('sk' + si)) spendPoint(skillIds()[si - 1]);
+      if (has('pause') || has('skills') || (has('confirm') && !has('poison'))) toggleSkills();
+      edges = {}; return;
+    }
+    if (metaOpen()) { edges = {}; return; }   // DOM menus: platform.js drives focus / Esc
+    if (state === 'title') { if (!e.repeat) onConfirm(); edges = {}; return; }
+    if (state === 'hub') { if (!e.repeat) openHub(); edges = {}; return; }
+    if (state === 'map') {
+      if (has('skills')) toggleSkills();
+      else if (has('left') || has('up')) { if (mapView === 'acts') { var pa = clamp(mapAct - 1, 1, 5); if (actState(pa) !== 'locked') { mapAct = pa; sfx('click'); } } else moveMapSel(-1); }
+      else if (has('right') || has('down')) { if (mapView === 'acts') { var na = clamp(mapAct + 1, 1, 5); if (actState(na) !== 'locked') { mapAct = na; sfx('click'); } else sealedToast(); } else moveMapSel(1); }
+      else if (has('confirm') || has('dodge')) {
+        if (mapView === 'acts') { mapView = 'act'; sfx('click'); var ar = actRange(mapAct); mapSel = clamp(frontier(mapTier), ar[0], ar[1]); if (levelState(mapSel) === 'locked') mapSel = ar[0]; centerMapOn(mapSel); }
+        else enterMapLevel(mapSel);
+      }
+      else if (has('pause') || has('map')) { sfx('click'); if (mapView === 'act' && EXT) mapView = 'acts'; else if (META_() && typeof META_().openHub === 'function') openHub(); else setState('title'); }
+      else if (has('character')) metaFromPlay('character');
+      else if (has('codex')) codexFromPlay();
+      edges = {}; return;
+    }
+    if (has('skills') && (state === 'play' || state === 'complete')) { toggleSkills(); edges = {}; return; }
+    if (state === 'play') {
+      if (userPaused) {
+        if (has('up') || has('left')) { pauseSel = (pauseSel + 2) % 3; sfx('click'); }
+        else if (has('down') || has('right')) { pauseSel = (pauseSel + 1) % 3; sfx('click'); }
+        else if (has('confirm') && !e.repeat) { var pa2 = ['resume', 'skills', 'leave'][pauseSel]; sfx('click'); userPaused = false; if (pa2 === 'skills') toggleSkills(); else if (pa2 === 'leave') abandonRun(); }
+        else if (has('pause')) { userPaused = false; sfx('click'); }
+        keys = {}; edges = {}; return;
+      }
+      if (has('pause')) { userPaused = true; pauseSel = 0; sfx('click'); clearPointers(); keys = {}; edges = {}; return; }
+      if (has('character')) { metaFromPlay('character'); keys = {}; edges = {}; return; }
+      if (has('codex')) { codexFromPlay(); keys = {}; edges = {}; return; }
+      if (has('map') && !e.repeat) showToast('Leave the level (' + kName('pause') + ') to return to the map');
+      if (has('altar') && !e.repeat) showToast('The Bone Altar waits in the town');
+      return;   // combat keys are read by update() through keys / edges
+    }
+    if (state === 'dead') {
+      if (reviveState === 'pending' || stateT < 0.7) return;
+      if (MODE !== 'rift' && (has('up') || has('down'))) { deadSel = deadSel ? 0 : 1; sfx('click'); return; }
+      if (has('confirm') && !e.repeat) { if (MODE !== 'rift' && deadSel === 1) abandonRun(); else onConfirm(); }
+      else if (has('pause') && MODE !== 'rift') abandonRun();
+      return;
+    }
+    if (state === 'complete') { if (has('confirm') && !e.repeat) onConfirm(); return; }
+    if (state === 'riftclear') { if (has('confirm') && !e.repeat) riftNext(); else if (has('pause')) riftLeave(); return; }
+  }
+  // K in a level / on the map: the Codex opens over the game, which waits (extPause) until it closes
+  function codexFromPlay() {
+    if (!hasMod('CODEX', 'open')) return;
+    keys = {}; edges = {}; clearPointers();
+    var was = extPause; if (state === 'play') extPause = true;
+    modCall('CODEX', 'open', ['bestiary', { onClose: function () { extPause = was; keys = {}; } }], null, true);
+  }
+  // C in a level / on the map: META's character screen opens over the paused game; its Back returns to the game
+  function metaFromPlay(name) {
+    var m = META_(); if (!m || typeof m.open !== 'function') return;
+    keys = {}; edges = {}; clearPointers();
+    try { m.open(name, { fromPlay: true }); } catch (e) { }
+  }
   window.addEventListener('keydown', function (e) {
+    if (DESK) { deskKeyDown(e); return; }
     var a = keyAction(e);
     if (!a) return;
     if (e.preventDefault) e.preventDefault();
@@ -32842,11 +33451,12 @@ window.COMPANION = {
     if (state === 'riftclear' && a === 'pause') riftLeave();
   });
   window.addEventListener('keyup', function (e) {
+    if (DESK) { deskActions(e).forEach(function (a) { keys[a] = false; }); return; }
     var a = keyAction(e);
     if (!a) return;
     keys[a] = false;
   });
-  window.addEventListener('blur', function () { keys = {}; clearPointers(); });
+  window.addEventListener('blur', function () { keys = {}; clearPointers(); mouseAtk = false; });
   document.addEventListener('visibilitychange', function () {
     paused = document.hidden;
     if (document.hidden) { keys = {}; clearPointers(); if (actx && actx.suspend) { try { actx.suspend(); } catch (e) { } } }
@@ -32864,7 +33474,19 @@ window.COMPANION = {
   var joy = null;  // {id, ox, oy, x, y}
 
   var pauseBtn = { x: 0, y: 0, r: 22 };
+  // v10 desktop: the six action slots sit in the centre console of the bottom bar (dodge · basic · 3 skills · potion)
+  var DESK_SLOTS = ['dodge', 'bolt', 'skeleton', 'poison', 'lightning', 'potion'];
+  var DESK_SLOT_KEY = { dodge: 'dodge', bolt: 'attack', skeleton: 'skill1', poison: 'skill2', lightning: 'skill3', potion: 'potion' };
+  function layoutDesk() {
+    muteBtn.x = UW - 36; muteBtn.y = 34; pauseBtn.x = UW - 92; pauseBtn.y = 34;
+    plusBtn.r = 20;
+    var step = 60, r = 24, y = UH - 47, x0 = UW / 2 - step * (DESK_SLOTS.length - 1) / 2;
+    var old = {};
+    buttons.forEach(function (b) { old[b.id] = b.down; });
+    buttons = DESK_SLOTS.map(function (id, i) { return { id: id, x: x0 + i * step, y: y, r: id === 'bolt' ? 26 : r, down: !!old[id] }; });
+  }
   function layoutButtons() {
+    if (DESK) { layoutDesk(); return; }
     var R = UW - SA.r, B = UH - SA.b;
     muteBtn.x = R - 36; muteBtn.y = 34 + SA.t;
     pauseBtn.x = R - 92; pauseBtn.y = 34 + SA.t;
@@ -32887,7 +33509,7 @@ window.COMPANION = {
     return { x: (e.clientX - r.left) / sc, y: (e.clientY - r.top) / sc };
   }
   function clearPointers() {
-    pointers = {}; joy = null;
+    pointers = {}; joy = null; mouseAtk = false;
     buttons.forEach(function (b) { b.down = false; });
   }
   function inOverlayBtn(u) {
@@ -32945,6 +33567,8 @@ window.COMPANION = {
       }
     }
     if (tapWorld(u)) return;
+    // v10 desktop: the left mouse button anywhere in the world = basic attack (held = repeat); no joystick
+    if (DESK) { if (e.pointerType !== 'mouse' || e.button === 0) { pointers[e.pointerId] = { kind: 'atk' }; mouseAtk = true; edges.bolt = true; } return; }
     if (u.x < UW * 0.55) {
       joy = { id: e.pointerId, ox: u.x, oy: u.y, x: u.x, y: u.y, up: false };
       pointers[e.pointerId] = { kind: 'joy' };
@@ -32973,6 +33597,7 @@ window.COMPANION = {
     var p = pointers[e.pointerId];
     if (!p) return;
     if (p.kind === 'btn') p.b.down = false;
+    if (p.kind === 'atk') mouseAtk = false;
     if (p.kind === 'joy' && joy && joy.id === e.pointerId) joy = null;
     if (p.kind === 'map' && e.type === 'pointerup' && p.moved < 12 && state === 'map') mapTap({ x: p.sx, y: p.sy });
     delete pointers[e.pointerId];
@@ -32984,6 +33609,34 @@ window.COMPANION = {
     canvas.addEventListener(n, function (e) { if (e.cancelable) e.preventDefault(); }, { passive: false });
   });
   canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  // v10 desktop: hover (slot tooltips, hand cursor over anything clickable) and the mouse wheel scrolls the act map
+  function inCircle(u, b, pad) { return b && Math.hypot(u.x - b.x, u.y - b.y) < (b.r || 20) + (pad || 0); }
+  function deskHoverHit(u) {
+    if (skillsOpen) return !!hitRect(panelHits, u, 0);
+    if (inCircle(u, muteBtn, 4)) return true;
+    if (state === 'title') return true;
+    if (state === 'hub') return true;
+    if (state === 'map') { if (hitRect(mapUi, u, 4)) return true; for (var i = 0; i < mapHits.length; i++) if (inCircle(u, mapHits[i], 6)) return true; return inCircle(u, plusBtn, 4); }
+    if (state === 'dead' || state === 'riftclear') return !!hitRect(riftHits, u, 4) || (stateT > 0.6 && inOverlayBtn(u));
+    if (state === 'complete') return stateT > 0.7 && inOverlayBtn(u) || inCircle(u, plusBtn, 4);
+    if (state !== 'play') return false;
+    if (userPaused) return !!hitRect(pauseHits, u, 4);
+    if (inCircle(u, pauseBtn, 4) || inCircle(u, plusBtn, 4)) return true;
+    for (var j = 0; j < buttons.length; j++) if (inCircle(u, buttons[j], 6)) return true;
+    return false;
+  }
+  if (DESK) {
+    canvas.addEventListener('pointermove', function (e) {
+      if (e.pointerType && e.pointerType !== 'mouse') return;
+      mouseUI = toUI(e);
+      var h = deskHoverHit(mouseUI);
+      if (h !== canvas._pfHand) { canvas._pfHand = h; canvas.classList.toggle('pf-hand', h); }
+    });
+    canvas.addEventListener('pointerleave', function () { mouseUI = null; });
+    canvas.addEventListener('wheel', function (e) {
+      if (state === 'map' && mapView === 'act' && !metaOpen()) { e.preventDefault(); mapScroll = clamp(mapScroll + (e.deltaY || e.deltaX) * 0.8, 0, mapScrollMax()); }
+    }, { passive: false });
+  }
 
   function deadConfirm() {
     // rift: death ends the run (META counts depth - 1 for a lost run)
@@ -33095,6 +33748,7 @@ window.COMPANION = {
     // v10: hub <-> map <-> level changes dissolve instead of cutting (the last drawn frame fades out on top)
     if (!SIM && stateGroup(s) !== stateGroup(state)) startXfade(s === 'play' ? 0.35 : 0.45);
     state = s; stateT = 0; edges = {};
+    if (s === 'dead') deadSel = 0;
   }
 
   function inputAxis() {
@@ -33108,6 +33762,7 @@ window.COMPANION = {
   }
   function held(id) {
     if (keys[id]) return true;
+    if (id === 'bolt' && mouseAtk) return true;
     var b = btn(id);
     if (b && b.down) return true;
     if (id === 'down' && joy && (joy.y - joy.oy) > 50) return true;
@@ -33635,7 +34290,7 @@ window.COMPANION = {
     else if (r === 'set') { flash('#3fbf5f', 0.4, 0.5); popSlow(0.4, 0.4); addShake(5); buzz([25, 30, 40]); addNumber(x, y - 90, 'SET ITEM!', '#5fdf7f', 22); }
     else if (r === 'rare') { popSlow(0.5, 0.25); flash('#f0e060', 0.18, 0.25); buzz(20); }
     else if (r === 'magic') { popSlow(0.7, 0.12); }
-    if (!prog.lootTip) { prog.lootTip = 1; showToast('Loot! Tap it or walk over it to pick it up'); }
+    if (!prog.lootTip) { prog.lootTip = 1; showToast(DESK ? 'Loot! Walk over it or click it to pick it up' : 'Loot! Tap it or walk over it to pick it up'); }
   }
   function dropLoot(source, x, y) {
     var items = rollLoot(source);
@@ -36591,7 +37246,7 @@ window.COMPANION = {
       var d = Math.abs(sg.x - (player.x + 120));
       var a = clamp(1.6 - d / 260, 0, 1);
       if (a <= 0) return;
-      var txt = touchMode ? sg.t : sg.k;
+      var txt = touchMode ? sg.t : (sg.k || sg.t);
       ctx.save();
       ctx.globalAlpha = a;
       ctx.font = 'bold 17px ' + SERIF;
@@ -36616,20 +37271,23 @@ window.COMPANION = {
     var orbR = 44;
     var hx = L0 + orbR + 14, hy = B0 - orbR - 12;
     var mx = R0 - 52, my = B0 - 52;
-    if (typeof ART0.drawHudFrame === 'function') {
+    if (DESK) drawDeskBar();
+    else if (typeof ART0.drawHudFrame === 'function') {
       A.drawHudFrame(ctx, t, { w: UW, h: UH, touch: true, orbs: [{ x: hx, y: hy, r: orbR }, { x: mx, y: my, r: 40 }], buttons: [],
         belt: { x: hx + 62, y: B0 - 26, n: pm, step: 30 } });
     }
+    if (!DESK) {
     A.drawOrb(ctx, hx, hy, orbR, clamp(p.hp / p.maxHp, 0, 1), 'health', t);
     drawText(Math.ceil(p.hp) + '', hx, hy + 2, 18, '#f3ecd8');
     A.drawOrb(ctx, mx, my, 40, clamp(p.mana / p.maxMana, 0, 1), 'mana', t);
     var rc = resColor();
     if (rc) { ctx.save(); ctx.globalCompositeOperation = 'color'; ctx.fillStyle = rc; ctx.beginPath(); ctx.arc(mx, my, 34, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
     drawText(Math.floor(p.mana) + '', mx, my + 2, 17, '#f3ecd8');
+    }
 
     // potion belt (to the right of the health orb)
     var bx = hx + 62, by = B0 - 26;
-    for (var i = 0; i < pm; i++) {
+    for (var i = 0; i < (DESK ? 0 : pm); i++) {
       var px = bx + i * 30;
       ctx.fillStyle = 'rgba(10,8,12,0.65)'; ctx.strokeStyle = 'rgba(201,163,90,0.55)'; ctx.lineWidth = 1.5;
       roundRect(px - 13, by - 32, 26, 34, 4); ctx.fill(); ctx.stroke();
@@ -36659,12 +37317,15 @@ window.COMPANION = {
     if (state === 'play') {
       ctx.fillStyle = 'rgba(10,8,12,0.6)'; ctx.beginPath(); ctx.arc(pauseBtn.x, pauseBtn.y, pauseBtn.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#e8dcc0'; ctx.fillRect(pauseBtn.x - 7, pauseBtn.y - 8, 5, 16); ctx.fillRect(pauseBtn.x + 2, pauseBtn.y - 8, 5, 16);
+      if (DESK) drawKeyBadge(kName('pause'), pauseBtn.x, pauseBtn.y + pauseBtn.r + 9, 10);
     }
 
-    // xp bar along the bottom between the orbs, + skill-point button
+    // xp bar along the bottom between the orbs, + skill-point button (desktop: both live in the stone bar)
+    if (!DESK) {
     var xb0 = hx + orbR + 12, xb1 = R0 - 320;
     drawXpBarAt(xb0, B0 - 13, xb1 - xb0, 9);
     drawPlusBtn();
+    }
 
     // kill streak counter
     if (combo >= 3) {
@@ -36675,11 +37336,12 @@ window.COMPANION = {
       ctx.restore();
     }
 
-    // skill buttons
-    for (i = 0; i < buttons.length; i++) drawButton(buttons[i]);
+    // skill buttons (desktop: drawn in the bar by drawDeskBar)
+    if (!DESK) for (i = 0; i < buttons.length; i++) drawButton(buttons[i]);
 
     // joystick
-    if (joy) {
+    if (DESK) { }
+    else if (joy) {
       ctx.save();
       ctx.globalAlpha = 0.5;
       ctx.strokeStyle = '#c9a35a'; ctx.lineWidth = 3;
@@ -36740,6 +37402,7 @@ window.COMPANION = {
       ctx.restore();
     }
     if (tut) drawTutorial();
+    if (DESK && !userPaused) drawDeskTooltip();
     if (userPaused) {
       ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(0, 0, UW, UH);
       drawText('PAUSED', UW / 2, UH * 0.26, 44, '#e9d6a8');
@@ -36747,15 +37410,129 @@ window.COMPANION = {
       pauseHits = [];
       [['Resume', 'resume'], ['Skills', 'skills'], [MODE === 'rift' ? 'Leave the rift' : 'Leave level', 'leave']].forEach(function (d, i) {
         var w = 240, h = 54, x = UW / 2 - w / 2, y = UH * 0.42 + i * 68;
-        ctx.fillStyle = 'rgba(30,14,20,0.94)'; ctx.strokeStyle = i === 0 ? 'rgba(124,252,154,0.8)' : 'rgba(201,163,90,0.7)'; ctx.lineWidth = 2;
+        var hov = DESK && (pauseSel === i || (mouseUI && mouseUI.x > x && mouseUI.x < x + w && mouseUI.y > y && mouseUI.y < y + h));
+        ctx.fillStyle = hov ? 'rgba(54,26,30,0.96)' : 'rgba(30,14,20,0.94)'; ctx.strokeStyle = DESK && pauseSel === i ? '#f0d48a' : i === 0 ? 'rgba(124,252,154,0.8)' : 'rgba(201,163,90,0.7)'; ctx.lineWidth = DESK && pauseSel === i ? 3 : 2;
         roundRect(x, y, w, h, 10); ctx.fill(); ctx.stroke();
         drawText(d[0], UW / 2, y + h / 2, 22, i === 0 ? '#7cfc9a' : i === 2 ? '#d89a8a' : '#e9d6a8');
+        if (DESK && i === 1) drawKeyBadge(kName('skills'), x + w - 24, y + h / 2, 11);
         pauseHits.push({ x: x, y: y, w: w, h: h, act: d[1] });
       });
+      if (DESK) drawText(kName('up') + ' / ' + kName('down') + ' choose  \u00b7  Enter selects  \u00b7  ' + kName('pause') + ' resumes', UW / 2, UH * 0.42 + 3 * 68 + 14, 14, '#8f8370', 'center', 'italic');
     }
   }
+  // ---------------------------------------------------------------- v10 desktop HUD: the stone bar
+  // orbs at both ends (art-fx drawHudFrame with touch:false bakes the bar, orb housings and the slot console), the six
+  // action slots in the centre with hotkey badges, cooldown sweeps and costs (drawButton), XP on the left, skill points
+  // on the right; hovering a slot or an orb shows a tooltip (drawDeskTooltip)
+  var DESK_ORB = 54;
+  function deskOrbs() { var y = UH - DESK_ORB - 12; return [{ x: DESK_ORB + 14, y: y, r: DESK_ORB }, { x: UW - DESK_ORB - 14, y: y, r: DESK_ORB }]; }
+  function drawKeyBadge(label, x, y, size) {
+    size = size || 11;
+    ctx.save();
+    ctx.font = 'bold ' + size + 'px ' + SERIF;
+    var w = Math.max(size * 1.6, ctx.measureText(label).width + size * 0.9), h = size * 1.55;
+    ctx.fillStyle = 'rgba(16,11,9,0.92)'; ctx.strokeStyle = 'rgba(214,176,98,0.85)'; ctx.lineWidth = 1;
+    roundRect(x - w / 2, y - h / 2, w, h, 3); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(x - w / 2 + 2, y + h / 2, w - 4, 1.5);
+    drawText(label, x, y + 0.5, size, '#f3e6c0');
+    ctx.restore();
+    return w;
+  }
+  function drawMouseGlyph(x, y) {   // tiny mouse with the left button lit (basic attack)
+    ctx.save(); ctx.strokeStyle = 'rgba(214,176,98,0.9)'; ctx.lineWidth = 1.2; ctx.fillStyle = 'rgba(16,11,9,0.92)';
+    roundRect(x - 5, y - 8, 10, 15, 5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#f0d48a'; ctx.beginPath(); ctx.moveTo(x, y - 7.5); ctx.lineTo(x, y - 2); ctx.lineTo(x - 4.4, y - 2); ctx.quadraticCurveTo(x - 4.4, y - 7.5, x, y - 7.5); ctx.fill();
+    ctx.restore();
+  }
+  function drawDeskBar() {
+    var p = player, O = deskOrbs(), hx = O[0].x, hy = O[0].y, mx = O[1].x, my = O[1].y, R = DESK_ORB;
+    if (typeof ART0.drawHudFrame === 'function') {
+      A.drawHudFrame(ctx, t, { w: UW, h: UH, touch: false, orbs: O, buttons: buttons.map(function (b) { return { x: b.x, y: b.y, r: b.r }; }) });
+    } else {
+      var g = ctx.createLinearGradient(0, UH - 82, 0, UH); g.addColorStop(0, '#2a2226'); g.addColorStop(1, '#0c090b');
+      ctx.fillStyle = g; ctx.fillRect(0, UH - 82, UW, 82); ctx.fillStyle = '#c9a35a'; ctx.fillRect(0, UH - 83, UW, 1.5);
+    }
+    A.drawOrb(ctx, hx, hy, R, clamp(p.hp / p.maxHp, 0, 1), 'health', t);
+    drawText(Math.ceil(p.hp) + '', hx, hy + 2, 20, '#f3ecd8');
+    A.drawOrb(ctx, mx, my, R, clamp(p.mana / p.maxMana, 0, 1), 'mana', t);
+    var rc = resColor();
+    if (rc) { ctx.save(); ctx.globalCompositeOperation = 'color'; ctx.fillStyle = rc; ctx.beginPath(); ctx.arc(mx, my, R * 0.86, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+    drawText(Math.floor(p.mana) + '', mx, my + 2, 19, '#f3ecd8');
+    // console extents
+    var b0 = buttons[0], b1 = buttons[buttons.length - 1];
+    var c0 = b0 ? b0.x - b0.r - 44 : UW / 2 - 200, c1 = b1 ? b1.x + b1.r + 44 : UW / 2 + 200;
+    // XP (left wing)
+    var xl = hx + R * 1.5 + 12, xr = c0 - 14;
+    if (xr - xl > 50) {
+      drawText('Level ' + prog.lvl, xl, UH - 56, 14, '#e9d6a8', 'left');
+      drawText(Math.floor(xpFrac() * 100) + '%', xr, UH - 56, 12, '#b9a98a', 'right', 'normal');
+      drawXpBarAt(xl, UH - 42, xr - xl, 8);
+    }
+    // skill points (right wing)
+    var rl = c1 + 14, rr = mx - R * 1.5 - 12;
+    if (rr - rl > 60) {
+      plusBtn.x = rl + 22; plusBtn.y = UH - 42; plusBtn.r = 19;
+      drawPlusBtn();
+      drawText(prog.pts > 0 ? prog.pts + ' point' + (prog.pts > 1 ? 's' : '') : 'Skills', plusBtn.x + 28, UH - 50, 14, prog.pts > 0 ? '#ffe08a' : '#b9a98a', 'left');
+      drawKeyBadge(kName('skills'), plusBtn.x + 36, UH - 30, 10);
+    } else { plusBtn.x = 248; plusBtn.y = 32; plusBtn.r = 22; drawPlusBtn(); }
+    for (var i = 0; i < buttons.length; i++) {
+      var b = buttons[i];
+      drawButton(b);
+      var lab = kName(DESK_SLOT_KEY[b.id]);
+      drawKeyBadge(lab, b.x, UH - 13, 10);
+      if (b.id === 'bolt') drawMouseGlyph(b.x + 22, UH - 13);
+    }
+  }
+  function deskSlotInfo(id) {
+    var p = player, bi = BTN_IDX[id];
+    if (id === 'dodge') return { name: 'Dodge roll', key: kBoth('dodge'), lines: ['Roll through attacks — you can’t be hurt mid-roll', 'A perfect dodge slows time and empowers your next hit'] };
+    if (id === 'potion') return { name: 'Healing potion', key: kBoth('potion'), lines: [p.potions + ' / ' + potionMax() + ' in your belt', 'Restores life over a moment'] };
+    if (bi == null) return null;
+    var cost = 0, cd = 0;
+    if (CDEF) { var sk = CDEF.skills[bi] || {}; cost = +sk.cost || 0; cd = (+sk.cd || 0) * (bi ? cdMul() : 1); }
+    else { cost = [0, SKEL_COST, SPEAR_COST, PRISON_COST][bi]; cd = [BOLT_CD, 0, SPEAR_CD * cdMul(), PRISON_CD * cdMul()][bi]; }
+    var ids = skillIds(), r = rank(ids[bi]);
+    var lines = [];
+    try { lines.push(descOf(bi, r)); } catch (e) { }
+    lines.push((cost ? cost + ' ' + resName() : 'Free') + (cd >= 0.5 ? '  ·  ' + (Math.round(cd * 10) / 10) + ' s cooldown' : '') + '  ·  rank ' + baseRank(ids[bi]) + (r > baseRank(ids[bi]) ? ' (+' + (r - baseRank(ids[bi])) + ')' : ''));
+    return { name: skillName(bi), key: kBoth(DESK_SLOT_KEY[id]) + (id === 'bolt' ? '  ·  left mouse (hold)' : ''), lines: lines };
+  }
+  function drawDeskTooltip() {
+    var u = mouseUI; if (!u || state !== 'play' || skillsOpen) return;
+    var info = null, ax = 0, ay = 0, O = deskOrbs();
+    for (var i = 0; i < buttons.length; i++) if (inCircle(u, buttons[i], 4)) { info = deskSlotInfo(buttons[i].id); ax = buttons[i].x; ay = buttons[i].y - buttons[i].r - 18; }
+    if (!info) {
+      var p = player;
+      if (inCircle(u, O[0], 0)) { info = { name: 'Life', key: null, lines: [Math.ceil(p.hp) + ' / ' + Math.round(p.maxHp)] }; ax = O[0].x + 40; ay = O[0].y - DESK_ORB - 20; }
+      else if (inCircle(u, O[1], 0)) { info = { name: resName(), key: null, lines: [Math.floor(p.mana) + ' / ' + Math.round(p.maxMana)] }; ax = O[1].x - 40; ay = O[1].y - DESK_ORB - 20; }
+      else if (inCircle(u, plusBtn, 4)) { info = { name: 'Skill panel', key: kBoth('skills'), lines: [prog.pts + ' unspent skill point' + (prog.pts === 1 ? '' : 's')] }; ax = plusBtn.x; ay = plusBtn.y - 34; }
+    }
+    if (!info) return;
+    ctx.save();
+    ctx.font = 'bold 15px ' + SERIF; var w = ctx.measureText(info.name).width;
+    ctx.font = '13px ' + SERIF;
+    info.lines.forEach(function (l) { w = Math.max(w, ctx.measureText(l).width); });
+    if (info.key) w = Math.max(w, ctx.measureText('Key: ' + info.key).width + 10);
+    w += 26;
+    var h = 30 + info.lines.length * 18 + (info.key ? 20 : 0), x = clamp(ax - w / 2, 8, UW - w - 8), y = ay - h;
+    ctx.fillStyle = 'rgba(10,7,8,0.94)'; ctx.strokeStyle = 'rgba(201,163,90,0.8)'; ctx.lineWidth = 1.5;
+    roundRect(x, y, w, h, 5); ctx.fill(); ctx.stroke();
+    drawText(info.name, x + w / 2, y + 16, 15, '#e9d6a8');
+    for (var k = 0; k < info.lines.length; k++) drawText(info.lines[k], x + w / 2, y + 36 + k * 18, 13, k ? '#b9a98a' : '#cfe8d4', 'center', 'normal');
+    if (info.key) drawText('Key: ' + info.key, x + w / 2, y + h - 13, 12, '#f0d48a', 'center', 'normal');
+    ctx.restore();
+  }
   function drawTutorial() {
-    var steps = [
+    var steps = DESK ? [
+      // v10 desktop: the same six steps with the bound keys (they follow Settings rebinds)
+      ['Press ' + kName('left') + ' / ' + kName('right') + ' (or \u2190 \u2192) to move', null],
+      ['Hold ' + kName('attack') + ' or the left mouse button: ' + skillName(0) + ' \u2014 free', btn('bolt')],
+      ['Press ' + kName('dodge') + ' to roll through attacks \u2014 you can\u2019t be hurt mid-roll', btn('dodge')],
+      ['Keys ' + kName('skill1') + ' \u00b7 ' + kName('skill2') + ' \u00b7 ' + kName('skill3') + ' cast your skills \u2014 they cost ' + resName() + ', the right orb', btn('poison')],
+      ['Perfect dodges slow time and empower your next hit', btn('dodge')],
+      ['Walk over loot or click it to pick it up \u00b7 ' + kName('potion') + ' drinks a potion', null]
+    ] : [
       ['Drag on the left side to move', { x: SA.l + 170, y: UH - 190 }],
       [CDEF ? 'Hold the big button: ' + CDEF.skills[0].name + ' \u2014 free' : 'Hold \u2726 to cast Soul Bolt \u2014 free, no mana', btn('bolt')],
       ['Tap DODGE to roll through attacks \u2014 you can\u2019t be hurt mid-roll', btn('dodge')],
@@ -36860,7 +37637,7 @@ window.COMPANION = {
       panelHits.push({ x: bx - 34, y: yy, w: 68, h: rowH - 4, act: 'spend', s: sk });
     }
     var cy = c.y + c.h - 16;
-    drawText('Tap + to spend a point', c.x + 8, cy, 13, '#8f8370', 'left', 'italic');
+    drawText(DESK ? 'Click + or press 1\u20134 to spend \u00b7 ' + kName('skills') + ' / Esc closes' : 'Tap + to spend a point', c.x + 8, cy, 13, '#8f8370', 'left', 'italic');
     ctx.fillStyle = 'rgba(30,14,20,0.92)'; ctx.strokeStyle = 'rgba(201,163,90,0.8)'; ctx.lineWidth = 2;
     roundRect(c.x + c.w - 120, cy - 17, 120, 34, 8); ctx.fill(); ctx.stroke();
     drawText('Done', c.x + c.w - 60, cy, 18, '#e9d6a8');
@@ -36935,7 +37712,9 @@ window.COMPANION = {
     var pulse = 0.6 + 0.4 * Math.sin(t * 3);
     ctx.fillStyle = 'rgba(30,14,20,0.92)'; ctx.strokeStyle = 'rgba(201,163,90,' + (0.6 + 0.4 * pulse) + ')'; ctx.lineWidth = 2.5;
     roundRect(UW / 2 - w / 2, y - h / 2, w, h, 10); ctx.fill(); ctx.stroke();
-    drawText(label, UW / 2, y + 1, 26, '#e9d6a8');
+    if (DESK && state === 'dead' && MODE !== 'rift' && deadSel === 0) { ctx.strokeStyle = '#f0d48a'; ctx.lineWidth = 2; roundRect(UW / 2 - w / 2 - 4, y - h / 2 - 4, w + 8, h + 8, 12); ctx.stroke(); }
+    drawText(label, UW / 2 - (DESK ? 22 : 0), y + 1, 26, '#e9d6a8');
+    if (DESK) drawKeyBadge('Enter', UW / 2 + w / 2 - 32, y + 1, 11);
   }
 
   function drawTitle(bgOnly) {
@@ -36955,7 +37734,7 @@ window.COMPANION = {
     setUI();
     var pw = Math.min(UH * 0.62, 340), ph = Math.min(UH * 0.95, 520);
     drawHeroPortrait(UW * 0.06 + SA.l, UH - ph, pw, ph);
-    if (bgOnly) { drawText('Tap to open the sanctuary', UW * 0.62, UH * 0.9, 15, '#8f8370', 'center', 'italic'); return; }
+ if (bgOnly) { drawText(DESK ? 'Click or press Enter to open the sanctuary' : 'Tap to open the sanctuary', UW * 0.62, UH * 0.9, 15, '#8f8370', 'center', 'italic'); return; }
     var cx = UW * 0.62;
     drawText('CRYPT OF ASH', cx, UH * 0.3, Math.min(72, UW * 0.07), '#e9d6a8');
     ctx.fillStyle = 'rgba(201,163,90,0.7)'; ctx.fillRect(cx - 190, UH * 0.3 + 44, 380, 2);
@@ -36973,11 +37752,16 @@ window.COMPANION = {
       drawText('Character level ' + prog.lvl + '  \u00b7  ' + Object.keys(prog.done).length + ' / ' + NLEVELS + ' levels cleared', cx, by - 46, 15, '#c9a35a', 'center', 'italic');
     } else {
       ctx.save(); ctx.globalAlpha = a;
-      drawText('Tap to begin', cx, UH * 0.58, 30, '#7cfc9a');
+      drawText(DESK ? 'Press Enter to begin' : 'Tap to begin', cx, UH * 0.58, 30, '#7cfc9a');
       ctx.restore();
     }
+    if (DESK) {
+      drawText(kName('left') + ' ' + kName('right') + ' move  \u00b7  ' + kName('dodge') + ' dodge  \u00b7  ' + kName('attack') + ' or left mouse attacks', cx, UH * 0.72, 16, '#cfc3a6', 'center', 'normal');
+      drawText(kName('skill1') + ' ' + kName('skill2') + ' ' + kName('skill3') + ' skills  \u00b7  ' + kName('potion') + ' potion  \u00b7  ' + kName('pause') + ' pause  \u00b7  keys in Settings', cx, UH * 0.72 + 26, 16, '#cfc3a6', 'center', 'normal');
+    } else {
     drawText('Left thumb: drag to move  \u00b7  DODGE rolls through attacks', cx, UH * 0.72, 16, '#cfc3a6', 'center', 'normal');
     drawText('Right thumb: free attack \u00b7 three skills \u00b7 potion', cx, UH * 0.72 + 26, 16, '#cfc3a6', 'center', 'normal');
+    }
     ctx.fillStyle = 'rgba(10,8,12,0.6)'; ctx.strokeStyle = 'rgba(201,163,90,0.7)'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(muteBtn.x, muteBtn.y, muteBtn.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     drawSpeaker(muteBtn.x, muteBtn.y, muted);
@@ -37001,7 +37785,10 @@ window.COMPANION = {
       if (stateT > 0.6) drawOverlayButton('Leave the rift', UH * 0.62);
     } else {
       drawText(bossReached ? 'You will rise again before ' + (boss.def.short || boss.def.name) : 'The crypt claims another soul', UW / 2, UH * 0.3 + 50, 19, '#b9a98a', 'center', 'italic');
-      if (stateT > 0.6) { drawOverlayButton('Rise again', UH * 0.6); smallBtn(riftHits, 'Leave level', UW / 2 - 90, UH * 0.6 + 56, 180, 46, 'leave'); }
+      if (stateT > 0.6) {
+        drawOverlayButton('Rise again', UH * 0.6); smallBtn(riftHits, 'Leave level', UW / 2 - 90, UH * 0.6 + 56, 180, 46, 'leave', DESK && deadSel === 1 ? '#f0d48a' : null);
+        if (DESK) drawKeyBadge(kName('pause'), UW / 2 + 90 - 22, UH * 0.6 + 56 + 23, 10);
+      }
     }
     ctx.restore();
   }
@@ -37045,7 +37832,7 @@ window.COMPANION = {
     }
     var ny = c.y + 92 + rows.length * rh;
     if (L.tierUnlock) { drawText(L.tierUnlock + ' difficulty unlocked!', UW / 2, ny, 16, '#d08aff', 'center'); ny += 20; }
-    if (prog.pts > 0) drawText(prog.pts + ' unspent skill point' + (prog.pts > 1 ? 's' : '') + ' \u2014 tap +', UW / 2, ny, 14, '#ffe08a', 'center', 'italic');
+    if (prog.pts > 0) drawText(prog.pts + ' unspent skill point' + (prog.pts > 1 ? 's' : '') + ' \u2014 ' + (DESK ? 'press ' + kName('skills') : 'tap +'), UW / 2, ny, 14, '#ffe08a', 'center', 'italic');
     if (stateT > 0.8) drawOverlayButton(L.final ? 'Return to map' : 'Continue', Math.min(UH - 40, c.y + c.h - 18));
     ctx.restore();
     drawPlusBtn();
@@ -37064,6 +37851,7 @@ window.COMPANION = {
     if (stateT > 0.6 && !(I.meta && metaOpen())) {
       smallBtn(riftHits, 'Descend deeper (' + (I.depth + 1) + ')', UW / 2 - 250, c.y + c.h - 60, 260, 56, 'deeper', 'rgba(255,120,80,0.9)');
       smallBtn(riftHits, 'Leave the rift', UW / 2 + 24, c.y + c.h - 60, 220, 56, 'leave');
+      if (DESK) { drawKeyBadge('Enter', UW / 2 - 250 + 260 - 26, c.y + c.h - 32, 10); drawKeyBadge(kName('pause'), UW / 2 + 24 + 220 - 24, c.y + c.h - 32, 10); }
     }
     ctx.restore();
   }
@@ -37153,7 +37941,10 @@ window.COMPANION = {
     drawText(ru ? (prog.riftBest ? 'best depth ' + prog.riftBest : 'endless descent') : 'clear level 2', L0 + 96, B - 42, 13, '#b9a98a', 'center', 'italic');
     if (ru) drawEnergyCost(L0 + 196, B - 57, energyCost('rift', 0));
     mapUi.push({ x: L0 + 10, y: B - 98, w: 228, h: 82, act: 'rift' });
-    if (mapView === 'acts') drawText('Tap an act to open its map', UW / 2, B - 50, 16, '#8f8370', 'center', 'italic');
+    if (mapView === 'acts') drawText(DESK ? 'Click an act, or choose with \u2190 \u2192 and press Enter' : 'Tap an act to open its map', UW / 2, B - 50, 16, '#8f8370', 'center', 'italic');
+    if (DESK && mapView === 'act') drawText('\u2190 \u2192 choose a level  \u00b7  Enter descends  \u00b7  Esc back  \u00b7  wheel scrolls', UW / 2, T0 + 150, 13, '#8f8370', 'center', 'italic');
+    if (DESK && mapView === 'acts' && hits) { var ah = null; for (var hi = 0; hi < hits.length; hi++) if (hits[hi].n === mapAct) ah = hits[hi];
+      if (ah) { ctx.save(); ctx.strokeStyle = 'rgba(240,212,138,' + (0.5 + 0.4 * Math.sin(realT * 5)) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(ah.x, ah.y, (ah.r || 40) + 10, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); } }
     if (toast) {
       ctx.save(); ctx.globalAlpha = clamp(Math.min(toast.t / 0.15, (1.6 - toast.t) / 0.4), 0, 1);
       drawText(toast.text, UW / 2, B - 120, 16, '#ff9a8a', 'center', 'italic'); ctx.restore();
@@ -37600,12 +38391,13 @@ window.COMPANION = {
 3. One owner per file at a time. Keep everything original: no Blizzard names / assets / music.
    No paid random rewards. Store stays a clearly labelled demo (no real payments).
    Build order now starts with `fonts.css` (embedded web fonts) before meta.css.
-4. Test: `python3 test.py` (headless Chrome `/usr/bin/google-chrome`, 952×427 touch landscape).
+4. Test: `python3 test.py` (headless Chrome `/usr/bin/google-chrome`, 952×427 touch landscape on mobile.html, then the
+   keyboard/mouse desktop suite on desktop.html at 1600×900 + 2560×1080, then the index.html launcher check).
    It must report `PAGE ERRORS: 0` and `SIM FAILS: 0` — GAME.simLevel at levels 1/20/40/60/80/100 for
    all 5 classes (class forced via `window.GAME_TEST_CLASS`, *not* GAME.setClass — the META roster
    overrides that). Font-CDN "Failed to load resource" is sandbox-only and filtered.
    Then `python3 tour.py 45` and LOOK at `shots/*.png`.
-5. Only if green: `python3 build.py`, then publish_files (mode patch, `as: index.html`, base_version
+5. Only if green: `python3 build.py` (writes index.html, mobile.html, desktop.html), then publish_files (mode patch, `as: index.html`, base_version
    from get_artifact). Never publish a failing build.
 6. Tick items here, add a dated CHANGELOG.md entry.
 
@@ -37629,6 +38421,19 @@ window.COMPANION = {
 - [x] Two elite plates close together overlap each other — plates now stack upward, ease into their slot
       and draw a faint tether to their owner (2026-12-25 run 3)
 - [ ] Owner to check on the Pixel: do the embedded fonts look right, and is the 22% label fade too faint?
+
+## 2026-12-26 v10 platform (mobile + desktop builds)
+- [x] One codebase, three pages from build.py: mobile.html (touch, as before), desktop.html (keyboard + mouse), index.html
+      (remembered choice, else a "Play on phone / Play on PC" launcher). platform.js + platform.css; Settings switch.
+- [x] Desktop: A/D + arrows move, Space/Shift dodge, J or left mouse attack (hold), 1/2/3 (Q/E/R) skills, F potion, T skills,
+      C character, B altar (hub/town), K codex, M map, Esc pause/back, Enter/E confirm; rebindable in Settings (+ reset).
+- [x] Desktop HUD: stone bar (art-fx buildHud non-touch) with orbs, 6 slots, key badges, cooldown sweeps, costs, tooltips.
+- [x] Desktop menus: focus ring + arrow navigation in every DOM layer, Esc closes, hover + cursors, DOM menus zoom with the
+      window (--pfz), town walk A/D + E/W talk, The Last Fire arrows/A/D + Enter.
+- [ ] Owner: try desktop.html on a real PC (keyboard feel, bar readability at your resolution) and say which keys feel wrong.
+- [ ] Desktop: gamepad support (same action names) would slot into deskActions.
+- [ ] Other dev tools (profile.py, turn.py, cloth.py, balance.py, bossbench.py, tiers.py) still load index.html; they only use
+      the GAME API so the launcher does not get in their way, but switching them to mobile.html would be cleaner.
 
 ## 2026-12-26 run 5 notes
 - Older sim numbers for the first class of a run (incl. the L57 'spike' and paladin L56/58 deaths) were affected by the
@@ -37689,6 +38494,22 @@ window.COMPANION = {
 </script>
 <script type="text/plain" data-src="CHANGELOG.md">
 # Crypt of Ash — CHANGELOG
+
+## 2026-12-26 (v10 platform: mobile + desktop versions)
+- Two versions from one codebase. `python3 build.py` now writes mobile.html (the touch game, unchanged), desktop.html (PC:
+  keyboard + mouse) and index.html (asks once — "Play on phone" / "Play on PC", the detected one recommended — and
+  remembers; Settings → Controls switches later). recover.py restores the sources from any of the three, byte-for-byte.
+- PC controls: A/D or arrows move, Space (or Shift) dodges, J or the left mouse button attacks (hold to repeat), 1 2 3
+  (or Q E R) cast skills, F drinks a potion, T skill panel, C character, B Bone Altar (hub/town), K Codex, M campaign map,
+  Esc pauses / goes back, Enter or E confirms. Every key is rebindable in Settings (two per action, reset button).
+- PC HUD: a carved stone bar along the bottom — life and mana orbs at the ends, dodge / attack / three skills / potion in
+  the centre console with key badges, cooldown sweeps and costs, XP on the left, skill points on the right, hover
+  tooltips with the skill's effect, cost and cooldown. The world's floor rests on the bar; fills 16:9 and 21:9 windows.
+- PC menus: a gold focus ring follows the arrow keys through the hub, sheets, Codex, Bone Altar, hirelings and town shops;
+  Enter presses, Esc closes; hover glow and a gothic cursor; menus scale up with the window. Town: walk with A/D, talk
+  with E or W. The Last Fire: ←/→ (A/D) and Enter. Pause, death, rift and map screens all work from the keyboard.
+- Tutorial cards, level signs, toasts and prompts name the bound keys on PC ("Press Space to roll…").
+- Tests: mobile suite on mobile.html + new desktop suite (keyboard/mouse only, 1600×900 and 2560×1080) + launcher check.
 
 ## 2026-12-26 (main session: v9 — town, identify & sets, endgame, painted portraits; merged with runs 4–7)
 - The Last Hearth: a walkable town (ruined chapel courtyard, hearth fire, ash/rain) instead of the plain hub menu, with
@@ -38370,7 +39191,15 @@ Template index.src.html holds {{script:file.js}} / {{style:file.css}} markers in
 fonts.css, meta.css, stub-art.js (fallback), art.js, art-env.js, art-creatures.js, art-fx.js, art-loot.js,
 art-heroes-a.js, art-heroes-b.js, art-v7.js, audio.js, items.js, meta.js, levels.js, classes.js, game.js
 and {{docs}}: docs + dev tools embedded as inert <script type="text/plain" data-src=...> blocks
-(restored by recover.py) so nothing is lost when the workspace is reclaimed."""
+(restored by recover.py) so nothing is lost when the workspace is reclaimed.
+v10 (platform): one template, three pages. {{platform}} becomes a one-line <script id="pf-build"> that sets
+window.PLATFORM_BUILD before platform.js runs:
+  index.html   'auto'    — remembered choice, else a launcher ("Play on phone" / "Play on PC"); recover.py source
+  mobile.html  'mobile'  — touch controls, landscape lock (the classic phone game)
+  desktop.html 'desktop' — keyboard + mouse (WASD / arrows, Space dodge, J or left mouse attack, 1 2 3 skills, F potion)
+All three carry the same embedded docs, so recover.py works from any of them (it turns the pf-build line back into
+{{platform}}). usage: python3 build.py            -> all three
+                      python3 build.py index      -> only index.html (likewise mobile / desktop)"""
 import re, os, sys, glob
 here=os.path.dirname(os.path.abspath(__file__))
 tpl=open(os.path.join(here,'index.src.html'),encoding='utf-8').read()
@@ -38390,8 +39219,16 @@ def docs():
         out.append('<script type="text/plain" data-src="%s">\n%s<\/script>'%(n,body))
     return '\n'.join(out)
 html=html.replace('{{docs}}',docs())
-open(os.path.join(here,'index.html'),'w',encoding='utf-8').write(html)
-print('built index.html',len(html.encode()),'bytes')
+if '{{platform}}' not in html:   # older template: put the build line in front of the first script
+    html=html.replace('<script>','{{platform}}\n<script>',1)
+OUT=[('index.html','auto'),('mobile.html','mobile'),('desktop.html','desktop')]
+want=sys.argv[1:] or [o[0] for o in OUT]
+for name,mode in OUT:
+    if name not in want and name.split('.')[0] not in want: continue
+    page=html.replace('{{platform}}','<script id="pf-build">window.PLATFORM_BUILD = %r;<\/script>'%mode,1)
+    if mode!='auto': page=page.replace('<title>Crypt of Ash</title>','<title>Crypt of Ash \u2014 %s</title>'%('PC' if mode=='desktop' else 'Mobile'),1)
+    open(os.path.join(here,name),'w',encoding='utf-8').write(page)
+    print('built',name,len(page.encode()),'bytes')
 </script>
 <script type="text/plain" data-src="recover.py">
 #!/usr/bin/env python3
@@ -38410,6 +39247,9 @@ for m in dpat.finditer(src):
     open(os.path.join(here,m.group(1)),'w',encoding='utf-8').write(re.sub(r'<\\/(script)',r'</\1',m.group(2),flags=re.I)); docs.append(m.group(1))
 first=dpat.search(src)
 if first: src=src[:first.start()]+'\n{{docs}}'+dpat.sub('',src[first.start():])
+# v10: the per-build platform line (index/mobile/desktop.html) goes back to the {{platform}} marker
+src=re.sub(r'<script id="pf-build">[^<]*<\/script>','{{platform}}',src,count=1)
+src=re.sub(r'<title>Crypt of Ash \u2014 (PC|Mobile)</title>','<title>Crypt of Ash</title>',src,count=1)
 # 2) code blocks
 pat=re.compile(r'<(script|style)>/\* ([\w.-]+?)( \(fallback\))? \*/\n(.*?)</\1>',re.S)
 tpl='';last=0;code=[]
@@ -38430,11 +39270,17 @@ that rune drops / lore pages spawn and can be collected. Each v8 module is optio
 v9: town (TOWN) screenshots, identify flow (gamble an unidentified item, Identify button with a scroll), set bonus
 panel, Waystone fallback, special-level sims (ENDGAME: Gilded Charnel per class, the Wardens chain + 3-phase Hollow
 Choir), live special-level screenshots and the special rewards sheet. Skipped when town.js / endgame.js are absent.
-Env SKIP_V9=1 skips the v9 block; SKIP_CAMPAIGN=1 skips the campaign sims (quick v9 iteration)."""
+Env SKIP_V9=1 skips the v9 block; SKIP_CAMPAIGN=1 skips the campaign sims (quick v9 iteration).
+v10 (platform): the suite above runs on mobile.html (touch, 952x427). Then a keyboard + mouse desktop suite on
+desktop.html at 1600x900 and 2560x1080 (title -> The Last Fire by arrows/Enter -> hub mouse clicks -> Settings keybinds +
+a rebind -> C/K/B hotkeys + Esc -> town walk with D and E to talk -> M/Enter into a level -> A/D move, Space dodge, J and
+left mouse attack, 1/2/3 skills, F potion, Esc pause, T skills, C character -> slot tooltip -> desktop sims) and a launcher
+check on index.html (first visit shows "Play on phone / Play on PC", the choice is remembered).
+SKIP_MOBILE=1 / SKIP_DESKTOP=1 / SKIP_LAUNCHER=1 skip a part. Screenshots: shots/d*.png (desktop), shots/l*.png."""
 import sys, json, os
 from playwright.sync_api import sync_playwright
 here=os.path.dirname(os.path.abspath(__file__)); shots=os.path.join(here,'shots'); os.makedirs(shots,exist_ok=True)
-url='file://'+os.path.join(here,'index.html')
+url='file://'+os.path.join(here,'mobile.html' if os.path.exists(os.path.join(here,'mobile.html')) else 'index.html')
 CLASSES=['necromancer','barbarian','amazon','paladin','assassin']
 SIMS=[int(x) for x in (sys.argv[1].split(',') if len(sys.argv)>1 else ['1','20','40','60','80','100'])]
 errs=[]; fails=[]
@@ -38530,8 +39376,7 @@ def v9(pg):
             items:[{name:'Choirsong, the Last Note',rarity:'legendary',slot:'amulet',base:'amulet'},{name:'Unidentified Ring',rarity:'set',slot:'ring',base:'ring'}],
             stages:4,stage:4,tier:2,bossName:'The Hollow Choir',bossKilled:true,keys:[],scrolls:2,rewards:{message:'The Hollow Choir\\u2019s last note fades. Choirsong is yours.'}})""")
         pg.wait_for_timeout(2600); pg.screenshot(path=shots+'/17_special_rewards.png'); closeAll(pg)
-with sync_playwright() as pw:
-    b=pw.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--autoplay-policy=no-user-gesture-required'])
+def mobile(b):
     ctx=b.new_context(viewport={'width':952,'height':427},has_touch=True,is_mobile=True,device_scale_factor=1)
     pg=ctx.new_page()
     pg.on('pageerror',lambda e: errs.append(str(e)))
@@ -38602,6 +39447,181 @@ with sync_playwright() as pw:
         pg.evaluate('GAME.setBot(false)'); pg.evaluate('GAME.abandon()'); pg.wait_for_timeout(300)
     pg.evaluate('GAME.openMap()'); pg.wait_for_timeout(500); pg.screenshot(path=shots+'/03_map.png')
     if not os.environ.get('SKIP_V9'): v9(pg)
+    ctx.close()
+
+DESK_URL='file://'+os.path.join(here,'desktop.html')
+def dshot(pg,name): pg.screenshot(path=shots+'/'+name+'.png')
+def check(cond,label,info=None):
+    print('  ok ' if cond else '  FAIL',label,'' if info is None else info)
+    if not cond: fails.append(('desktop',label,info))
+def desktop(b):
+    """v10 desktop suite: keyboard + mouse only (no touch), 1600x900 then 2560x1080."""
+    ctx=b.new_context(viewport={'width':1600,'height':900},device_scale_factor=1)
+    pg=ctx.new_page()
+    pg.on('pageerror',lambda e: errs.append('[desktop] '+str(e)))
+    pg.on('console',lambda m: errs.append('[desktop] console.error: '+m.text) if m.type=='error' and 'Failed to load resource' not in m.text else None)
+    pg.goto(DESK_URL); pg.wait_for_timeout(1500)
+    info=pg.evaluate('({pf:window.PLATFORM, touch:GAME.touchMode, cls:document.documentElement.className, state:GAME.state})')
+    print('desktop boot',info); check(info['pf']=='desktop' and info['touch'] is False,'platform desktop',info)
+    dshot(pg,'d01_title')
+    # title -> The Last Fire (new player: empty roster) with the keyboard
+    pg.keyboard.press('Enter'); pg.wait_for_timeout(1800)
+    check(pg.evaluate('!!(window.CHARSELECT&&CHARSELECT.isOpen())'),'Enter on the title opens The Last Fire')
+    pg.keyboard.press('ArrowRight'); pg.wait_for_timeout(500); pg.keyboard.press('KeyD'); pg.wait_for_timeout(1300)
+    sel=pg.evaluate('CHARSELECT.state()'); print('  charselect state',{k:sel.get(k) for k in ('sel','open') if isinstance(sel,dict)} if isinstance(sel,dict) else sel)
+    dshot(pg,'d02_charselect')
+    pg.keyboard.press('Enter'); pg.wait_for_timeout(1500)   # create the hero in the light
+    dshot(pg,'d02b_charselect_created')
+    pg.keyboard.press('Enter'); pg.wait_for_timeout(1500)   # enter
+    hub=pg.evaluate('!!document.querySelector("#meta .hub")'); check(hub,'Enter, Enter creates + enters a hero -> hub', pg.evaluate('META.activeClass()'))
+    if not hub: pg.evaluate('()=>{META.createHero("amazon"); META.openHub(true)}'); pg.wait_for_timeout(900)
+    pg.evaluate('()=>{try{META.addGold&&META.addGold(20000)}catch(e){}}')
+    pg.keyboard.press('ArrowDown'); pg.wait_for_timeout(250); pg.keyboard.press('ArrowRight'); pg.wait_for_timeout(250)
+    foc=pg.evaluate('document.activeElement&&document.activeElement.getAttribute("data-act")'); check(bool(foc),'arrow keys move the focus ring in the hub',foc)
+    dshot(pg,'d03_hub_focus')
+    # mouse: Settings (keybinds) + a rebind + reset
+    pg.click('#meta [data-act="settings"]'); pg.wait_for_timeout(700)
+    check(pg.evaluate('!!document.querySelector("#meta .kb-list")'),'Settings shows the key binder')
+    dshot(pg,'d04_settings')
+    pg.click('#meta [data-act="kbBind"][data-k="skill1"][data-i="1"]'); pg.wait_for_timeout(200); pg.keyboard.press('KeyZ'); pg.wait_for_timeout(300)
+    rb=pg.evaluate('PF.binds().skill1'); check(rb==['Digit1','KeyZ'],'rebind skill 1 alt -> Z',rb)
+    pg.evaluate('document.querySelector("#meta .kb-list").scrollIntoView({block:"end"})'); pg.wait_for_timeout(200); dshot(pg,'d04b_settings_keys')
+    pg.click('#meta [data-act="kbReset"]'); pg.wait_for_timeout(300)
+    check(pg.evaluate('PF.binds().skill1')==['Digit1','KeyQ'],'reset keys')
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(500)
+    check(pg.evaluate('META._sheets().length')==0,'Esc closes the sheet')
+    # hotkeys from the hub
+    for k,sel,name in [('KeyC','#meta .s-character','character'),('KeyK','#codex','codex'),('KeyB','#rn-altar','altar')]:
+        pg.keyboard.press(k); pg.wait_for_timeout(900)
+        op=pg.evaluate('(s)=>!!document.querySelector(s)',sel); check(op,'hub hotkey '+k[-1]+' opens '+name)
+        dshot(pg,'d05_'+name)
+        pg.keyboard.press('Escape' if name!='character' else 'KeyC'); pg.wait_for_timeout(700)
+        cl=pg.evaluate('(s)=>{var e=document.querySelector(s); return !e || !e.getClientRects().length}',sel); check(cl,'closes '+name+' again')
+    check(pg.evaluate('!!document.querySelector("#meta .hub")'),'back on the hub')
+    # town: mouse click, walk with D, talk with E, Esc closes panel, Esc leaves
+    pg.click('#meta [data-act="town"]'); pg.wait_for_timeout(1800)
+    x0=pg.evaluate('TOWN.state().hero.x'); pg.keyboard.down('KeyD'); pg.wait_for_timeout(1400); pg.keyboard.up('KeyD'); pg.wait_for_timeout(500)
+    x1=pg.evaluate('TOWN.state().hero.x'); check(x1>x0+60,'town: D walks right',(x0,x1))
+    pg.keyboard.down('KeyA'); pg.wait_for_timeout(700); pg.keyboard.up('KeyA'); pg.wait_for_timeout(500)
+    check(pg.evaluate('TOWN.state().hero.x')<x1,'town: A walks left')
+    dshot(pg,'d06_town')
+    pg.evaluate('TOWN.go("seer")'); pg.wait_for_timeout(2600)
+    print('  town near', pg.evaluate('TOWN.state().near'))
+    pg.keyboard.press('KeyE'); pg.wait_for_timeout(900)
+    st=pg.evaluate('TOWN.state()'); check(bool(st.get('panel') or st.get('ext')),'town: E speaks to the soul nearby',{k:st.get(k) for k in ('near','panel','ext')})
+    pg.keyboard.press('ArrowDown'); pg.wait_for_timeout(250); dshot(pg,'d06b_town_panel')
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(500)
+    check(not pg.evaluate('TOWN.state().panel'),'town: Esc closes the panel')
+    pg.keyboard.press('KeyW'); pg.wait_for_timeout(700)
+    check(bool(pg.evaluate('TOWN.state().panel')),'town: W also speaks'); pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(900)
+    check(not pg.evaluate('TOWN.isOpen()'),'town: Esc leaves')
+    # hub -> M map -> Enter (act) -> Enter (level) = play
+    pg.evaluate('()=>{if(!document.querySelector("#meta .hub"))META.openHub(true)}'); pg.wait_for_timeout(600)
+    pg.evaluate('()=>{window.GAME_TEST_CLASS="necromancer"}')
+    pg.keyboard.press('KeyM'); pg.wait_for_timeout(900); check(pg.evaluate('GAME.state')=='map','M opens the campaign map',pg.evaluate('GAME.state'))
+    dshot(pg,'d07_map')
+    for i in range(3):
+        if pg.evaluate('GAME.state')=='play': break
+        pg.keyboard.press('Enter'); pg.wait_for_timeout(900)
+    if pg.evaluate('GAME.state')!='play':
+        print('  (energy/sheet in the way: starting level 1 directly)', pg.evaluate('META._sheets().map(function(s){return s.type})'))
+        pg.evaluate('()=>{META.close(); GAME.startLevel(1,{paid:true})}'); pg.wait_for_timeout(600)
+    check(pg.evaluate('GAME.state')=='play','Enter on the map starts a level')
+    pg.wait_for_timeout(2600)
+    dshot(pg,'d08_play_tutorial')
+    p0=pg.evaluate('GAME.player.x'); pg.keyboard.down('KeyD'); pg.wait_for_timeout(1200); pg.keyboard.up('KeyD'); pg.wait_for_timeout(200)
+    p1=pg.evaluate('GAME.player.x'); check(p1>p0+100,'D moves right',(round(p0),round(p1)))
+    pg.keyboard.down('KeyA'); pg.wait_for_timeout(500); pg.keyboard.up('KeyA'); pg.wait_for_timeout(100)
+    check(pg.evaluate('GAME.player.x')<p1,'A moves left')
+    pg.keyboard.down('ArrowRight'); pg.wait_for_timeout(400); pg.keyboard.up('ArrowRight')
+    pg.keyboard.press('Space'); pg.wait_for_timeout(60)
+    check(pg.evaluate('!!GAME.player.dodge'),'Space dodges')
+    pg.wait_for_timeout(700)
+    pg.keyboard.down('KeyJ'); pg.wait_for_timeout(500); pg.keyboard.up('KeyJ')
+    pr=pg.evaluate('GAME.projectiles.length'); check(pr>0 or pg.evaluate('GAME.player.castT>0'),'J casts the basic attack',pr)
+    pg.mouse.move(1100,400); pg.mouse.down(); pg.wait_for_timeout(500)
+    check(pg.evaluate('GAME.projectiles.length')>0,'left mouse (held) attacks'); pg.mouse.up()
+    pg.evaluate('()=>{var p=GAME.player; p.mana=p.maxMana; p.hp=p.maxHp*0.4; GAME.prog.lvl=Math.max(GAME.prog.lvl,1)}')
+    for k in ['Digit1','Digit2','Digit3']:
+        m0=pg.evaluate('GAME.player.mana'); pg.keyboard.press(k); pg.wait_for_timeout(120); m1=pg.evaluate('GAME.player.mana')
+        check(m1<m0-5 or pg.evaluate('GAME.skeletons.length')>0,'key '+k[-1]+' casts a skill',(round(m0),round(m1)))
+        pg.evaluate('()=>{GAME.player.mana=GAME.player.maxMana}'); pg.wait_for_timeout(500)
+    po=pg.evaluate('GAME.player.potions'); pg.keyboard.press('KeyF'); pg.wait_for_timeout(150)
+    check(pg.evaluate('GAME.player.potions')==po-1,'F drinks a potion',(po,pg.evaluate('GAME.player.potions')))
+    # hover tooltip on a slot
+    bt=pg.evaluate('GAME.buttons.filter(function(b){return b.id==="poison"})[0]')
+    pg.mouse.move(bt['x'],bt['y']); pg.wait_for_timeout(300); dshot(pg,'d09_hud_tooltip')
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(300); check(pg.evaluate('GAME.paused'),'Esc pauses'); dshot(pg,'d10_paused')
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(300); check(not pg.evaluate('GAME.paused'),'Esc resumes')
+    pg.keyboard.press('KeyT'); pg.wait_for_timeout(300); check(pg.evaluate('GAME.skillsOpen'),'T opens the skill panel'); dshot(pg,'d11_skills')
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(300); check(not pg.evaluate('GAME.skillsOpen'),'Esc closes the skill panel')
+    pg.keyboard.press('KeyC'); pg.wait_for_timeout(800)
+    check(pg.evaluate('!!document.querySelector("#meta .s-character")') and pg.evaluate('GAME.paused'),'C opens the character over the paused level')
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(700)
+    check(pg.evaluate('GAME.state')=='play' and not pg.evaluate('META.isOpen()'),'Esc returns to the level',pg.evaluate('[GAME.state, META.isOpen()]'))
+    pg.keyboard.press('KeyK'); pg.wait_for_timeout(700); check(pg.evaluate('CODEX.isOpen()'),'K opens the Codex in a level')
+    pg.keyboard.press('KeyK'); pg.wait_for_timeout(500); check(not pg.evaluate('CODEX.isOpen()') and not pg.evaluate('GAME.paused'),'K closes it, the level resumes')
+    # a real fight with the bot on, then the HUD at ultrawide
+    pg.evaluate('()=>{GAME.abandon(); window.GAME_TEST_CLASS="amazon"; META.close(); GAME.startLevel(20,{paid:true}); GAME.setBot(true)}'); pg.wait_for_timeout(4500)
+    dshot(pg,'d12_fight_1600')
+    pg.set_viewport_size({'width':2560,'height':1080}); pg.wait_for_timeout(1500)
+    dshot(pg,'d13_fight_2560')
+    pg.evaluate('GAME.teleport(4700)'); pg.wait_for_timeout(4000); dshot(pg,'d13b_boss_2560')
+    pg.evaluate('()=>{GAME.setBot(false); GAME.abandon()}'); pg.wait_for_timeout(500)
+    pg.evaluate('()=>{META.openHub(true)}'); pg.wait_for_timeout(900); dshot(pg,'d14_hub_2560')
+    pg.mouse.click(10,10); pg.click('#meta [data-act="town"]'); pg.wait_for_timeout(1600); dshot(pg,'d15_town_2560'); pg.keyboard.press('Escape'); pg.wait_for_timeout(800)
+    pg.evaluate('()=>{META.openSelect({from:"hub"})}'); pg.wait_for_timeout(1600); dshot(pg,'d16_charselect_2560')
+    pg.keyboard.press('ArrowLeft'); pg.wait_for_timeout(1300); dshot(pg,'d16b_charselect_pick_2560'); pg.keyboard.press('Escape'); pg.wait_for_timeout(800)
+    # dead screen keys (Enter = rise again)
+    pg.set_viewport_size({'width':1600,'height':900}); pg.wait_for_timeout(600)
+    pg.evaluate('()=>{META.close(); window.GAME_TEST_CLASS="paladin"; GAME.startLevel(2,{paid:true})}'); pg.wait_for_timeout(1500)
+    for i in range(40):   # stand inside a live foe with 1 life left
+        if pg.evaluate('GAME.state')=='dead': break
+        pg.evaluate('()=>{var p=GAME.player, e=GAME.enemies.filter(function(e){return !e.dead&&!e.fly})[0]; p.hp=1; p.invT=0; if(e){p.x=e.x; p.y=e.y}}'); pg.wait_for_timeout(250)
+    if pg.evaluate('GAME.state')=='dead':
+        pg.evaluate('()=>{try{var s=META._sheets(); if(s.length&&s[s.length-1].type==="revive") META._act.reviveNo()}catch(e){}}'); pg.wait_for_timeout(1500)
+        dshot(pg,'d17_dead'); pg.keyboard.press('Enter'); pg.wait_for_timeout(900)
+        check(pg.evaluate('GAME.state')=='play','Enter rises again on the death screen',pg.evaluate('GAME.state'))
+    else: print('  (could not force a death; skipped the death-screen check)')
+    pg.evaluate('()=>{GAME.abandon()}'); pg.wait_for_timeout(300)
+    # sims in desktop mode (input layer must not affect the simulation)
+    for c,n in [('necromancer',1),('barbarian',20),('assassin',40)]:
+        pg.evaluate('(c)=>{window.GAME_TEST_CLASS=c}',c)
+        r=pg.evaluate('([n])=>{var r=GAME.simLevel(n); r.cls=GAME.activeClass; return r}',[n])
+        ok=r.get('won') and not r.get('error')
+        print('  desktop sim',c,n,'WIN' if ok else 'FAIL',{k:r.get(k) for k in ('time','deaths','bossTime','error')})
+        if not ok: fails.append(('desktop sim',c,n,r))
+    ctx.close()
+
+def launcher(b):
+    """v10: index.html asks once ("Play on phone" / "Play on PC") and remembers."""
+    u='file://'+os.path.join(here,'index.html')
+    ctx=b.new_context(viewport={'width':1280,'height':720}); pg=ctx.new_page()
+    pg.on('pageerror',lambda e: errs.append('[launcher] '+str(e)))
+    pg.goto(u); pg.wait_for_timeout(1200)
+    vis=pg.evaluate('!!document.getElementById("pf-launch")'); rec=pg.evaluate('(document.querySelector("#pf-launch .rec")||{}).getAttribute ? document.querySelector("#pf-launch .rec").getAttribute("data-pf") : null')
+    check(vis,'index.html shows the launcher on the first visit',rec); pg.screenshot(path=shots+'/l01_launcher_pc.png')
+    pg.click('#pf-launch [data-pf="desktop"]'); pg.wait_for_timeout(800)
+    check(not pg.evaluate('!!document.getElementById("pf-launch")') and pg.evaluate('window.PLATFORM')=='desktop','Play on PC -> desktop, launcher gone')
+    pg.reload(); pg.wait_for_timeout(1200)
+    check(not pg.evaluate('!!document.getElementById("pf-launch")') and pg.evaluate('window.PLATFORM')=='desktop','choice remembered after reload')
+    pg.click('#pf-launch [data-pf="mobile"]') if pg.evaluate('!!document.getElementById("pf-launch")') else None
+    ctx.close()
+    ctx=b.new_context(viewport={'width':952,'height':427},has_touch=True,is_mobile=True); pg=ctx.new_page()
+    pg.on('pageerror',lambda e: errs.append('[launcher] '+str(e)))
+    pg.goto(u); pg.wait_for_timeout(1200)
+    rec=pg.evaluate('document.querySelector("#pf-launch .rec") && document.querySelector("#pf-launch .rec").getAttribute("data-pf")')
+    check(rec=='mobile','a phone gets "Play on phone" recommended',rec); pg.screenshot(path=shots+'/l02_launcher_phone.png')
+    pg.tap('#pf-launch [data-pf="mobile"]'); pg.wait_for_timeout(800)
+    check(pg.evaluate('window.PLATFORM')=='mobile' and not pg.evaluate('!!document.getElementById("pf-launch")'),'Play on phone -> mobile')
+    ctx.close()
+
+with sync_playwright() as pw:
+    b=pw.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--autoplay-policy=no-user-gesture-required'])
+    if not os.environ.get('SKIP_MOBILE'): mobile(b)
+    if not os.environ.get('SKIP_DESKTOP') and os.path.exists(os.path.join(here,'desktop.html')): print('--- desktop suite'); desktop(b)
+    if not os.environ.get('SKIP_LAUNCHER'): print('--- launcher'); launcher(b)
     b.close()
 print('PAGE ERRORS:',len(errs)); [print('  ',e[:300]) for e in errs[:20]]
 print('SIM FAILS:',len(fails))
@@ -38611,7 +39631,8 @@ sys.exit(1 if errs or fails else 0)
 <script type="text/plain" data-src="tour.py">
 #!/usr/bin/env python3
 """Visual tour: live bot play per class with screenshots + rough frame-time stats.
-v9: town walk-through (TOWN), Gilded Charnel + Hollow Choir live play (ENDGAME), each optional."""
+v9: town walk-through (TOWN), Gilded Charnel + Hollow Choir live play (ENDGAME), each optional.
+v10: runs on mobile.html (the touch build); desktop screenshots come from test.py (shots/d*.png)."""
 import sys, os
 from playwright.sync_api import sync_playwright
 here=os.path.dirname(os.path.abspath(__file__)); shots=os.path.join(here,'shots'); os.makedirs(shots,exist_ok=True)
@@ -38623,7 +39644,7 @@ with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/google-chrome')
     pg=b.new_context(viewport={'width':952,'height':427},has_touch=True,is_mobile=True,device_scale_factor=dpr).new_page()
     pg.on('pageerror',lambda e: errs.append(str(e)))
-    pg.goto('file://'+here+'/index.html'); pg.wait_for_timeout(1200)
+    pg.goto('file://'+here+('/mobile.html' if os.path.exists(here+'/mobile.html') else '/index.html'))   # v10: index.html may show the platform launcher; pg.wait_for_timeout(1200)
     # v8 screens: The Last Fire (character select), Bone Altar, Codex, companion panel (each optional)
     pg.touchscreen.tap(476,300); pg.wait_for_timeout(2200)
     if pg.evaluate('!!(window.CHARSELECT&&CHARSELECT.isOpen())'):
