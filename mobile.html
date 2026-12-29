@@ -2531,20 +2531,20 @@ function necroDying(ctx, t, age) {
 }
 /* v8 fluidity: every state change eases from the pose actually on screen into the new state's pose
    (no popping idle<->run<->cast<->dodge<->hurt<->death). Ghost/after-image calls never touch the memory. */
-var NBL = { st: null, last: null, snap: null, t0: 0, dur: 0, lt: -9 };
+var NBL = { st: null, last: null, snap: null, t0: 0, dur: 0, lt: -9, k: 0 };
 var NBL_IN = { run: 0.13, idle: 0.2, cast: 0.07, hurt: 0.05, dodge: 0.07, jump: 0.08, dead: 0.14 };
 var NBL_ACT = { cast: 1, hurt: 1, dodge: 1, jump: 1 };
-function nBlendState(state, t, p, ghost) {
+function nBlendState(state, t, p, ghost, ck) {
   if (ghost) return NBL.snap && t - NBL.t0 < NBL.dur ? nBlend(NBL.snap, p, nEase((t - NBL.t0) / NBL.dur)) : p;
   if (t < NBL.lt - 1e-4 || t - NBL.lt > 0.5) { NBL.st = state; NBL.snap = null; }
-  if (state !== NBL.st) {
+  if (state !== NBL.st || (state === 'cast' && ck < NBL.k - 0.2)) {   // run 26: also a new cast that cuts the last one short
     if (NBL.last && NBL.st !== 'dead') {
       NBL.snap = NBL.last; NBL.t0 = t;
       NBL.dur = NBL_ACT[NBL.st] && (state === 'idle' || state === 'run') ? 0.16 : (NBL_IN[state] || 0.12);
     } else NBL.snap = null;
     NBL.st = state;
   }
-  NBL.lt = t;
+  NBL.lt = t; NBL.k = state === 'cast' ? ck || 0 : 0;
   var out = p;
   if (NBL.snap) { var k = (t - NBL.t0) / NBL.dur; if (k < 1) out = nBlend(NBL.snap, p, nEase(k)); else NBL.snap = null; }
   NBL.last = out;
@@ -2590,7 +2590,7 @@ ART.drawPlayer = function (ctx, x, y, facing, state, t, opts) {
     if (state === 'cast' && o.k == null) o.k = clamp(m.age / 0.3, 0, 1);
     var pz = o.pose || poseFor(state, t, o);
     if ((state === 'idle' || state === 'run') && m.land > 0.04) pz = nLandOn(pz, m.land);
-    o.pose = nBlendState(state, t, pz, !!o.ghost);
+    o.pose = nBlendState(state, t, pz, !!o.ghost, o.k);
     if (Math.abs(ce) > 0.05) { var cs = state === 'idle' || state === 'run' || state === 'jump' ? 1 : 0.6; o.pose = nOver(o.pose, { sway: o.pose.sway + ce * cs, hemLift: (o.pose.hemLift || 0) + Math.abs(ce) * 0.3 * cs, flare: o.pose.flare + Math.abs(ce) * 0.15 * cs }); }
     necroSide(ctx, state, t, P, o);
   }
@@ -16230,6 +16230,7 @@ function motionMem() {
   };
 }
 
+var TWN = 0, TWMS = 0;   // TWMS: running cost of one in-between frame; a device that needs over 4 ms gets them at half rate
 var DEAD_FALL = 0.56;   // seconds until the body hits the floor
 function makeHero(cls, poseFn, bodyFn, rimA, rimB, liveFx, deadPivot) {
   var cache = new Map(), bakes = 0, MAX = 250, mem = motionMem(), warm = null, wi = 0, cloth = clothSpring(cls === 'paladin' ? 262 : 270);
@@ -16245,16 +16246,76 @@ function makeHero(cls, poseFn, bodyFn, rimA, rimB, liveFx, deadPivot) {
     if (a.wN != null) a.wN = wrapA(a.wN, b.wN);
     a.wF = wrapA(a.wF, b.wF); P = blendPose(a, b, ease(q.rec)); P.sm = null; return P;
   }
-  function bake(q, s, flash) {
-    var P = q.rec != null ? recoverPose(q) : poseFn(q);
+  // run 26: a strike starts from where the weapon is (end of the last blow, on its way back, or the running carry) instead of
+  // jumping to the rest pose under a cross-fade, which showed two weapons at the start of every blow of a combo
+  function strikePose(q) {
+    var F = q.inn.from, a = F.rec != null ? recoverPose(F) : poseFn(F), b = poseFn(q), P, z;
+    for (z in a) if (typeof a[z] === 'number' && b[z] === undefined) b[z] = 0;
+    if (a.wN != null) a.wN = wrapA(a.wN, b.wN);
+    a.wF = wrapA(a.wF, b.wF); P = blendPose(a, b, ease(q.inn.w)); P.sm = b.sm; return P;
+  }
+  var IN = null;
+  function strikeIn(q, t) {
+    if (q.rec != null || (q.state !== 'attack' && q.state !== 'roar' && q.state !== 'cast')) { IN = null; return; }
+    var a = XF.q, near = a && t >= XF.lt && t - XF.lt < 0.1;
+    if (!near || a.state !== q.state || a.rec != null || a.combo !== q.combo || a.skill !== q.skill || q.k < a.k - 0.2) {
+      IN = !near ? null : a.rec != null || a.state === 'attack' || a.state === 'roar' || a.state === 'cast' ? { from: a, key: a.key.split('<')[0] } : TW ? null : a.state === 'run' ? { from: { state: 'run', ph: 0.25, spd: 1 }, key: 'r' } : a.state === 'idle' || a.state === 'settle' ? { from: { state: 'idle', ph: 0.25 }, key: 'i' } : null;
+    }
+    if (!IN) return;
+    var n = q.state === 'attack' ? 4 : 2, f = Math.round(q.k * (q.state === 'attack' ? 14 : 12));
+    if (f >= n) { IN = null; return; }
+    q.inn = { from: IN.from, w: (f + 1) / (n + 1) }; q.key += '<' + IN.key;
+  }
+  // run 27: every other change of state (start and stop of a run, out of a dodge, a stagger, a whirlwind, a leap, a charge...)
+  // moves the skeleton itself from the pose on screen into the new one. Before, two finished figures dissolved into each other.
+  var TW = null, TWC = new Map();
+  function wholePose(P, L) {   // a two-layer frame (running legs + striking upper body) as one figure
+    if (!L) return P;
+    var o = {}, z, dx = (L.hx - P.hx) * 0.6, dy = L.hy - P.hy;
+    for (z in P) o[z] = P[z];
+    o.hx = P.hx + dx; o.hy = P.hy + dy; o.hN = [P.hN[0] + dx, P.hN[1] + dy]; o.hF = [P.hF[0] + dx, P.hF[1] + dy]; o.fN = L.fN; o.fF = L.fF;
+    if (P.sm) { o.sm = {}; for (z in P.sm) o.sm[z] = P.sm[z]; o.sm.cx += dx; o.sm.cy += dy; }
+    return o;
+  }
+  function tweenPose(a0, b, w) {
+    var a = {}, z, P;
+    for (z in a0) a[z] = a0[z];
+    for (z in a) if (typeof a[z] === 'number' && b[z] === undefined) { b = over(b, {}); b[z] = 0; }
+    for (z in b) if (typeof b[z] === 'number' && a[z] === undefined) a[z] = 0;
+    if (a.wN != null) a.wN = wrapA(a.wN, b.wN);
+    a.wF = wrapA(a.wF, b.wF); if (a.fall) a.fall = wrapA(a.fall, b.fall || 0);
+    if (a.scaleX != null) a.scaleX = Math.max(0.3, Math.abs(a.scaleX));   // out of the whirlwind he opens up at once
+    P = blendPose(a, b, w); if (b.scaleX === 1) P.scaleX = lerp(a.scaleX, 1, Math.min(1, w * 2.2)); P.sm = b.sm; P.sm2 = b.sm2; P.lying = false; return P;
+  }
+  function famOf(q) { return q.rec != null ? 'rec' : q.state === 'attack' ? 'a' + q.combo + (q.mv ? 'm' : '') : q.state === 'land' ? 'idle' : q.state === 'dead' ? 'dying' : q.state; }
+  function twFrames(to, from) {   // length in 1/60 s
+    return to === 'run' ? (from === 'stand' ? 7 : from === 'rec' ? 4 : 6) : to === 'stand' ? (from === 'run' ? 9 : from === 'rec' ? 4 : 8) : to === 'hurt' ? 3 : to === 'dying' ? 6 : 4;
+  }
+  function tweenFrame(q, legs, s, flash, f) {
+    if (TWMS > 4 && TW.fr && TW.f === f && TW.s === s) return TW.fr;   // slow device: hold this one
+    var key = TW.key + '>' + q.key + (legs ? legs.key : '') + '#' + f + (flash ? '!' : '') + '@' + s, fr = TWC.get(key);
+    if (fr) { TW.fr = fr; TW.f = f; TW.s = s; return fr; }
+    var q2 = {}, z; for (z in q) q2[z] = q[z];
+    q2.mv = false; q2.part = null; q2.small = !!(q.small && TW.small); q2.sm = null; q2.pose = tweenPose(TW.P, wholePose(poseOf(q), legs && get(legs, s, false, true).P), ease((f + 1) / (TW.n + 1)));
+    var b0 = performance.now(); fr = bake(q2, s, flash); TWMS += (Math.min(20, performance.now() - b0) - TWMS) * 0.15; TWC.set(key, fr); if (TWC.size > 24) TWC.delete(TWC.keys().next().value);
+    TW.fr = fr; TW.f = f; TW.s = s;
+    return fr;
+  }
+  function poseOf(q) {
+    if (q.pose) return q.pose;
+    var P = q.rec != null ? recoverPose(q) : q.inn ? strikePose(q) : poseFn(q);
     if (q.cb) clothSettle(P, q.cb * RUN_Q, cls === 'barbarian' ? 'kilt' : cls === 'paladin' ? 'tab' : null);
-    if (q.part && q.part !== 'legs') { var cw = 1 - (q.rec || 0), kq0 = cls === 'barbarian' ? 'kilt' : 'tab'; P.sway -= 4 * cw; P.hair -= 3 * cw; P.capeLift += 1.2 * cw; P[kq0] = (P[kq0] || 0) - cw; }   // run 24: cloth streams while he fights on the move
+    if (q.part && q.part !== 'legs') { var cw = q.inn ? 1 - (q.inn.from.rec || 0) * (1 - q.inn.w) : 1 - (q.rec || 0), kq0 = cls === 'barbarian' ? 'kilt' : 'tab'; P.sway -= 4 * cw; P.hair -= 3 * cw; P.capeLift += 1.2 * cw; P[kq0] = (P[kq0] || 0) - cw; }   // run 24: cloth streams while he fights on the move
+    return P;
+  }
+  function bake(q, s, flash) {
+    var P = poseOf(q);
     q.sm = null; bakes++;
     var cv = bakeFrame(function (g) {
       if (P.fall) { g.translate(P.fallX || 0, P.fallY || 0); g.rotate(P.fall); }
       bodyFn(g, P, q);
     }, s, rimA, rimB, flash, q.small ? BOX_SMALL : BOX_FULL);
-    return { c: cv, sm: q.sm, box: q.small ? BOX_SMALL : BOX_FULL, shadow: P.shadow, hx: P.hx, hy: P.hy };
+    return { c: cv, sm: q.sm, box: q.small ? BOX_SMALL : BOX_FULL, shadow: P.shadow, hx: P.hx, hy: P.hy, P: P };
   }
   function get(q, s, flash, allowBake) {
     var key = q.key + (flash ? '!' : '') + '@' + s, fr = cache.get(key);
@@ -16285,16 +16346,24 @@ function makeHero(cls, poseFn, bodyFn, rimA, rimB, liveFx, deadPivot) {
         var rf = Math.min(5, Math.floor((t - RC.t0) / REC_T * 6)), run = RC.to === 'run';
         q = { state: 'attack', rec: (rf + 1) / 6, src: RC.src, skill: RC.sk, to: RC.to, combo: RC.c, k: 1, ph: 0, age: q.age, mv: run, part: run ? 'front' : null, key: (run ? 'R' : 'Q') + RC.src.charAt(0) + RC.sk + RC.c + '_' + rf, shake: 0, bounce: 0 };
       }
+      strikeIn(q, t);
+      if (t < XF.lt - 1e-4 || t - XF.lt > 0.5 || !XF.fr) { TW = null; XF.grp = null; }
+      var fam = famOf(q), grp = fam === 'idle' || fam === 'settle' ? 'stand' : fam, tf = -1;
+      if (grp !== XF.grp) {
+        TW = XF.grp && XF.grp !== 'dying' && !q.inn && grp !== 'rec' ? { P: wholePose(XF.fr.P, XF.LP), key: XF.key, t0: t, grp: grp, small: XF.fr.box === BOX_SMALL && !XF.LP, n: twFrames(grp, XF.grp) } : null;
+        XF.grp = grp;
+      }
+      if (TW) { tf = Math.floor((t - TW.t0) * 60 + 0.5); if (tf >= TW.n || q.inn) { TW = null; tf = -1; } else if (TWMS > 4) tf -= tf % 2; }
     }
-    var nb = bakes, fr = get(q, s, flash, true), fr2 = null, w2 = 0;
-    if (q.kb && q.cu != null && Math.abs(q.cu - q.cb) > 0.04) {   // run cloth: blend toward the neighbouring bucket
+    var nb = bakes, twOn = !opts.ghost && !!TW, fr = twOn ? tweenFrame(q, q.mv ? legsQ(opts.phase, opts.speed) : null, s, flash, tf) : get(q, s, flash, true), fr2 = null, w2 = 0;
+    if (!twOn && q.kb && q.cu != null && Math.abs(q.cu - q.cb) > 0.04) {   // run cloth: blend toward the neighbouring bucket
       var ob = q.cb + (q.cu > q.cb ? 1 : -1);
       if (ob >= -RUN_N && ob <= RUN_N) { var q2 = {}; for (var kq in q) q2[kq] = q[kq]; q2.cb = ob; q2.key = q.kb + (ob ? 'c' + ob : '');
         fr2 = get(q2, s, flash, bakes === nb); w2 = 1 - Math.abs(q.cu - ob); }
     }
     // run 24: attacking on the move = run-cycle legs + the attack's upper body on the same hips (was: planted feet skating)
     var LG = null, BK = null, dx = 0, dy = 0;
-    if (q.mv) {
+    if (q.mv && !twOn) {
       LG = get(legsQ(opts.phase, opts.speed), s, false, true);
       dx = (LG.hx - fr.hx) * 0.6; dy = LG.hy - fr.hy;
       if (cls === 'paladin') { var bq = {}; for (var kb in q) bq[kb] = q[kb]; bq.part = 'back'; bq.key = q.key + 'k'; BK = get(bq, s, false, true); }
@@ -16320,23 +16389,21 @@ function makeHero(cls, poseFn, bodyFn, rimA, rimB, liveFx, deadPivot) {
     if (fr2 && w2 > 0.02) { var pa2 = ctx.globalAlpha; ctx.globalAlpha = pa2 * w2; ctx.drawImage(fr2.c, -fr2.box.ox, -fr2.box.oy, fr2.box.w, fr2.box.h); ctx.globalAlpha = pa2; }
     ctx.restore();
     if (!gh) {
-      var fam = q.rec != null ? 'rec' : q.state === 'attack' ? 'a' + q.combo + (q.mv ? 'm' : '') : q.state === 'land' ? 'idle' : q.state === 'dead' ? 'dying' : q.state;
       if (t < XF.lt - 1e-4 || t - XF.lt > 0.5) { XF.fam = fam; XF.old = null; }
       if (fam !== XF.fam && XF.fr) {
-        var wasAct = XF.fam !== 'idle' && XF.fam !== 'run';
         XF.old = XF.fr; XF.odx = XF.dx || 0; XF.ody = XF.dy || 0; XF.of = XF.f; XF.t0 = t;
-        XF.dur = fam === 'rec' ? (q.to === 'idle' ? 0.02 : 0.04) : fam === 'run' && XF.fam === 'rec' ? 0.06 : XF.fam === 'rec' && (fam === 'idle' || fam === 'settle') ? 0.08 : fam === 'settle' ? 0.12 : fam === 'idle' && XF.fam === 'settle' ? 0.22 : fam === 'hurt' ? 0.05 : fam === 'dying' ? 0.1 : fam === 'run' ? (wasAct ? 0.1 : 0.12) : fam === 'idle' ? (wasAct ? 0.14 : 0.17) : fam.charAt(0) === 'a' && XF.fam.charAt(0) === 'a' ? 0.05 : 0.07;
+        XF.dur = q.inn ? 0.02 : fam === 'rec' ? (q.to === 'idle' ? 0.02 : 0.04) : fam === 'settle' ? 0.12 : fam === 'idle' ? 0.22 : 0.07;
+        if (twOn) XF.old = null;   // run 27: the skeleton carries over
+        if (q.inn && q.inn.from.key) XF.old = null;   // blow to blow: the pose itself carries over
       }
-      XF.fam = fam; XF.q = q; XF.fr = fr; XF.dx = dx; XF.dy = dy; XF.f = facing < 0 ? -1 : 1; XF.lt = t;
+      XF.fam = fam; XF.q = q; XF.fr = fr; XF.LP = LG ? LG.P : null; XF.key = twOn ? '~' + (++TWN) : q.key + (LG ? legsQ(opts.phase, opts.speed).key : ''); XF.dx = dx; XF.dy = dy; XF.f = facing < 0 ? -1 : 1; XF.lt = t;
       if (XF.old) {
         var xk = (t - XF.t0) / XF.dur;
         if (xk >= 1 || XF.old === fr) XF.old = null;
         else {
           var ob = XF.old.box, pa0 = ctx.globalAlpha;
           ctx.globalAlpha = pa0 * (1 - ease(xk)) * 0.92;
-          if (XF.of !== XF.f) { ctx.save(); ctx.scale(-1, 1); }
-          ctx.drawImage(XF.old.c, XF.odx - ob.ox, XF.ody - ob.oy, ob.w, ob.h);
-          if (XF.of !== XF.f) ctx.restore();
+          ctx.drawImage(XF.old.c, XF.odx - ob.ox, XF.ody - ob.oy, ob.w, ob.h);   // run 26: turns with the body (was: a mirrored copy facing the other way)
           ctx.globalAlpha = pa0;
         }
       }
@@ -18893,22 +18960,55 @@ function recoverPose(D, poseFn) {
   o.fNa = lerp(a.fNa || 0, b.fNa || 0, k); o.fFa = lerp(a.fFa || 0, b.fFa || 0, k); o.smear = null; o.nock = false; o.gadget = null;
   return o;
 }
+/* run 26: a shot or a strike starts from where the weapon is (D.inn = the pose to leave from) instead of jumping to the guard
+   pose under a cross-fade, which showed two bows / two pairs of claws at the start of every strike */
+function strikePose(D, poseFn) {
+  var F = D.inn.from, S = {}, o = {}, key, va, vb, k = smooth01(clamp((D.k + 0.1) / 0.4, 0, 1));
+  for (key in F) S[key] = F[key];
+  if (S.loco === 'run' && D.loco === 'run') { S.ph = D.ph; S.sp = D.sp; }
+  var a = S.src ? recoverPose(S, poseFn) : poseFn(S), b = poseFn(D);
+  for (key in b) {
+    va = a[key]; vb = b[key];
+    o[key] = typeof va === 'number' && typeof vb === 'number' ? lerp(va, vb, k) : va && vb && typeof va[0] === 'number' && typeof vb[0] === 'number' ? mixA(va, vb, k) : k < 0.5 && key !== 'smear' ? va : vb;
+  }
+  return o;
+}
+/* run 27: every other change of state moves the skeleton itself from the pose on screen into the new one (D.tw = {P, key, w}) instead
+   of dissolving two finished figures into each other */
+function tweenPose(D, poseFn) {
+  var a = D.tw.P, b = poseFn(D), o = {}, key, va, vb, k = smooth01(D.tw.w);
+  for (key in b) {
+    va = a[key]; vb = b[key];
+    if (key === 'rot' || key === 'bowAng' || key === 'aN' || key === 'aF') { if (va != null && vb != null) { while (va - vb > PI) va -= TAU; while (va - vb < -PI) va += TAU; } }
+    if (key === 'nock') o[key] = vb && k > 0.7;   // the arrow goes on once the bow is up
+    else if (key === 'smear' || key === 'gadget' || key === 'arrows' || key === 'fade') o[key] = vb;
+    else if (key === 'fNa' || key === 'fFa') o[key] = lerp(va || 0, vb || 0, k);
+    else o[key] = typeof vb === 'number' ? (typeof va === 'number' ? lerp(va, vb, k) : vb) : va && vb && typeof va[0] === 'number' && typeof vb[0] === 'number' ? mixA(va, vb, k) : vb;
+  }
+  if (!b.rot) o.pivot = a.pivot;
+  return o;
+}
+function twFrames(to, from) {   // length in 1/60 s
+  return to === 'run' ? (from === 'idle' ? 7 : /^rec/.test(from) ? 4 : 6) : to === 'idle' ? (from === 'run' ? 9 : /^rec/.test(from) ? 4 : 8) : to === 'hurt' ? 3 : to === 'dead' ? 6 : 4;
+}
+var TWN = 0, TWMS = 0;   // TWMS: running cost of one in-between frame; a device that needs over 4 ms gets them at half rate
 function getFrame(cls, D, hurt, s, poseFn, frameFn, noBake) {
-  var C = CACHES[cls] || (CACHES[cls] = new Map());
-  var key = D.state + '|' + D.loco + '|' + D.ph + '|' + D.k + '|' + D.combo + '|' + (D.skill || '') + '|' + D.v + '|' + D.sp + '|' + (hurt ? 1 : 0) + '|' + s;
+  var cn = D.tw ? cls + '~' : cls, C = CACHES[cn] || (CACHES[cn] = new Map());
+  var key = D.state + '|' + D.loco + '|' + D.ph + '|' + D.k + '|' + D.combo + '|' + (D.skill || '') + '|' + D.v + '|' + D.sp + '|' + (hurt ? 1 : 0) + '|' + s + (D.inn ? '<' + D.inn.key : '') + (D.tw ? '~' + D.tw.key : '');
   var f = C.get(key);
   if (f) { C.delete(key); C.set(key, f); return f; }       // LRU touch
   if (noBake) return null;
   BAKES++;
-  var c = canvasOf(FW * s, FH * s), g = c.getContext('2d');
+  var b0 = D.tw ? performance.now() : 0, c = canvasOf(FW * s, FH * s), g = c.getContext('2d');
   g.scale(s, s); g.translate(OX, OY); g.lineJoin = 'round'; g.lineCap = 'round';
-  var P = D.src ? recoverPose(D, poseFn) : poseFn(D);
+  var P = D.tw ? tweenPose(D, poseFn) : D.src ? recoverPose(D, poseFn) : D.inn ? strikePose(D, poseFn) : poseFn(D);
   frameFn(g, P);
   grit(g, -OX, -OY, FW, FH, 0.22, 0.05);
   if (hurt) { g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(200,40,30,0.32)'; g.fillRect(-OX, -OY, FW, FH); g.restore(); }
   f = { c: c, P: P };
   C.set(key, f);
-  while (C.size > CMAX) C.delete(C.keys().next().value);
+  if (D.tw) TWMS += (Math.min(20, performance.now() - b0) - TWMS) * 0.15;
+  while (C.size > (D.tw ? 24 : CMAX)) C.delete(C.keys().next().value);
   return f;
 }
 var SIL = new Map();
@@ -18923,7 +19023,23 @@ function silhouette(fr, s) {                 // violet shadow copy of a baked fr
 }
 function makeHero(cls, poseFn, frameFn, liveFn) {
   // v8 fluidity: dissolve out of the previous state's/loco's last frame (no pop between states, or when an action starts/stops moving)
-  var XF = { fam: null, fr: null, f: 1, lt: -9, old: null, t0: 0, dur: 0, of: 1, st: '' }, RC = null;
+  var XF = { fam: null, fr: null, f: 1, lt: -9, old: null, t0: 0, dur: 0, of: 1, st: '' }, RC = null, IN = null, TW = null;
+  function isAct(D) { return D.state === 'attack' || D.state === 'claw' || D.state === 'cast'; }
+  function strikeIn(D, t) {
+    if (D.src || !isAct(D) || D.loco === 'jump') { IN = null; return; }
+    var a = XF.D, near = a && t >= XF.lt && t - XF.lt < 0.1;
+    if (!near || a.src || a.state !== D.state || a.combo !== D.combo || a.skill !== D.skill || D.k < a.k - 0.2) {
+      var run = { state: 'run', loco: 'run', ph: 0, k: 0, combo: 0, skill: null, v: 0, sp: 1 }, e = near && (a.src ? { state: a.src, loco: a.loco === 'run' ? 'run' : 'stand', ph: 0, k: 1, combo: a.combo, skill: a.skill, v: 0, sp: 1 } : null);
+      // on the move every stride phase is its own frame, so only two starting poses are kept there: the last blow's end or the carry
+      if (!near) IN = null;
+      else if (a.src && D.loco === 'run') IN = a.k > 0.5 ? { from: run, key: 'r' } : { from: e, key: a.src + a.combo + (a.skill || '') };
+      else if (a.src) IN = { from: a, key: a.src + a.combo + (a.skill || '') + a.loco + a.ph + '_' + a.k };
+      else if (isAct(a) && a.loco !== 'jump') IN = { from: a, key: a.state + a.combo + (a.skill || '') + a.loco + (D.loco === 'run' ? '' : a.ph) + '_' + a.k };
+      else IN = TW ? null : a.state === 'run' ? { from: run, key: 'r' } : a.state === 'idle' && a.loco !== 'land' ? { from: { state: 'idle', loco: 'idle', ph: 0.25, k: 0, combo: 0, skill: null, v: 0, sp: 1 }, key: 'i' } : null;
+    }
+    if (IN && D.k >= 0.3) IN = null;
+    if (IN) D.inn = IN;
+  }
   return function (ctx, x, y, facing, state, t, opts) {
     opts = opts || {}; t = t || 0;
     state = state || 'idle';
@@ -18939,11 +19055,19 @@ function makeHero(cls, poseFn, frameFn, liveFn) {
       if (RC && (to !== RC.to || t < RC.t0 || t - RC.t0 >= REC_T)) RC = null;
       else if (!RC && to && t >= XF.lt && t - XF.lt < 0.1 && aD && !aD.src && aD.loco !== 'jump' && (aD.state === 'attack' || aD.state === 'claw' || aD.state === 'cast')) RC = { t0: t, to: to, D: aD };
       if (RC) D = { state: 'rec' + RC.D.state, src: RC.D.state, loco: to, ph: to === 'run' ? D.ph : 0.25, k: Math.min(6, 1 + Math.floor((t - RC.t0) / REC_T * 6)) / 6, combo: RC.D.combo, skill: RC.D.skill, v: 0, sp: to === 'run' ? D.sp : 1 };
+      strikeIn(D, t);
+      if (t < XF.lt - 1e-4 || t - XF.lt > 0.5 || !XF.fr) { TW = null; XF.grp = null; }
+      var fam = D.src ? 'rec|' + D.loco : state + '|' + (D.loco === 'land' ? 'idle' : D.loco) + '|' + (state === 'claw' || state === 'attack' ? D.combo : ''), grp = state === 'idle' && !D.src ? 'stand' : fam;
+      if (grp !== XF.grp) {   // a shadow step fades in at its new place, it never slides there
+        TW = XF.grp && XF.st !== 'dead' && !D.inn && !D.src && state !== 'step' ? { P: XF.fr.P, id: ++TWN, t0: t, n: twFrames(state, /^rec/.test(XF.grp) ? 'rec' : XF.st) } : null;
+        XF.grp = grp;
+      }
+      if (TW) { var tf = Math.floor((t - TW.t0) * 60 + 0.5); if (tf >= TW.n || D.inn || D.src) TW = null; else { if (TWMS > 4) tf -= tf % 2; D.tw = { P: TW.P, key: TW.id + '#' + tf, w: (tf + 1) / (TW.n + 1) }; if (TWMS > 4 && TW.D && TW.f === tf) D = TW.D; else { TW.D = D; TW.f = tf; } } }
     }
     var hurt = state === 'hurt' && Math.sin(t * 40) > 0;
     var s = Math.min(2, curScale(ctx));
     var nb = BAKES, fr = getFrame(cls, D, hurt, s, poseFn, frameFn), P = fr.P, T = tr.T, fr2 = null, w2 = 0;
-    if (state === 'run' && !D.src && D.cu != null && Math.abs(D.cu - D.k) > 0.04) {   // run cloth: blend toward the neighbouring bucket
+    if (state === 'run' && !D.src && !D.tw && D.cu != null && Math.abs(D.cu - D.k) > 0.04) {   // run cloth: blend toward the neighbouring bucket
       var ob = D.k + (D.cu > D.k ? 1 : -1);
       if (ob >= -RUN_N && ob <= RUN_N) { var D2 = {}; for (var kd in D) D2[kd] = D[kd]; D2.k = ob; fr2 = getFrame(cls, D2, hurt, s, poseFn, frameFn, BAKES !== nb); w2 = 1 - Math.abs(D.cu - ob); }
     }
@@ -18983,12 +19107,12 @@ function makeHero(cls, poseFn, frameFn, liveFn) {
     if (fr2 && w2 > 0.02) { ctx.globalAlpha = pa * w2 * fade; ctx.drawImage(fr2.c, -OX, -OY, FW, FH); }
     ctx.globalAlpha = pa;
     if (!gh) {
-      var fam = D.src ? 'rec|' + D.loco : state + '|' + (D.loco === 'land' ? 'idle' : D.loco) + '|' + (state === 'claw' || state === 'attack' ? D.combo : '');
       if (t < XF.lt - 1e-4 || t - XF.lt > 0.5) { XF.fam = fam; XF.old = null; }
       if (fam !== XF.fam && XF.fr) {
-        var wasAct = XF.st !== 'idle' && XF.st !== 'run';
         XF.old = XF.fr; XF.of = XF.f; XF.t0 = t;
-        XF.dur = D.src ? 0.02 : /^rec/.test(XF.fam) && (state === 'run' || state === 'idle') ? 0.07 : state === 'hurt' ? 0.05 : state === 'dead' ? 0.1 : state === 'step' ? 0.04 : state === 'run' ? (wasAct ? 0.1 : 0.12) : state === 'idle' ? (wasAct ? 0.14 : 0.17) : state === XF.st ? 0.06 : 0.07;
+        XF.dur = D.src || D.inn ? 0.02 : state === 'step' ? 0.04 : state === 'idle' ? 0.17 : 0.07;
+        if (D.tw) XF.old = null;   // run 27: the skeleton carries over
+        if (D.inn && D.inn.key.length > 1) XF.old = null;   // blow to blow: the pose itself carries over
       }
       XF.fam = fam; XF.D = D; XF.st = state; XF.fr = fr; XF.f = facing < 0 ? -1 : 1; XF.lt = t;
       if (XF.old) {
@@ -18997,7 +19121,6 @@ function makeHero(cls, poseFn, frameFn, liveFn) {
         else {
           ctx.save(); ctx.globalAlpha = pa * (1 - smooth01(xk)) * 0.92;
           if (sx !== 1 || sy !== 1) ctx.scale(1 / sx, 1 / sy);
-          if (XF.of !== XF.f) ctx.scale(-1, 1);
           ctx.drawImage(XF.old.c, -OX, -OY, FW, FH); ctx.restore();
         }
       }
@@ -30981,6 +31104,10 @@ window.COMPANION = {
     S.cam = clamp(S.cam, 0, maxCam());
   }
   function viewW() { return S.W / S.u; }
+  // run 26: smooth turns, as in the levels: vf glides from side to side, the figure thins and swaps sides at the midpoint
+  function glide(v, tg, dt, dur) { if (v == null || S.red) return tg; var d = 2 * dt / dur; return v < tg ? Math.min(tg, v + d) : Math.max(tg, v - d); }
+  function turnW(v) { return v == null || Math.abs(v) >= 1 ? (v < 0 ? -1 : 1) : (v < 0 ? -1 : 1) * (0.34 + 0.66 * Math.sin(Math.abs(v) * Math.PI / 2)); }
+  function npcFace(s) { return s.id !== 'smith' && (S.near === s || (S.pn && S.pn.id === s.id)) ? (S.hero.x < s.x ? -1 : 1) : s.face; }
   function maxCam() { return Math.max(0, WW - viewW()); }
   function panelWpx() { return Math.min(530, S.W * 0.57) + 16; }
   function camTarget() {
@@ -31526,6 +31653,8 @@ window.COMPANION = {
     if (h.x <= 30 || h.x >= WW - 30) h.vx = 0;
     var moved = Math.abs(h.x - ox);
     if (Math.abs(h.vx) > 8) h.facing = h.vx > 0 ? 1 : -1;
+    h.vf = glide(h.vf, h.facing, dt, 0.18);
+    ST.forEach(function (s) { if (s.kind === 'npc') s.vf = glide(s.vf, npcFace(s), dt, 0.3); });   // run 26: townsfolk turn to you, not flip
     var prevPh = h.phase; h.phase = (h.phase + moved / 118) % 1;
     if (moved > 0.05 && ((prevPh < 0.5 && h.phase >= 0.5) || h.phase < prevPh)) sfx('step_stone', { vol: 0.2, rate: 0.95 + Math.random() * 0.1 });
     var near = null, nd = 1e9;
@@ -31859,11 +31988,11 @@ window.COMPANION = {
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, oc.width, oc.height);
     g.setTransform(S2, 0, 0, S2, OFFX * S2, OFFY * S2);
     var moving = Math.abs(h.vx) > 12, st = moving ? 'run' : 'idle', o = { onGround: true, speed: moving ? clamp(Math.abs(h.vx) / 300, 0.15, 0.6) : 0, phase: h.phase, vx: h.vx, vy: 0, k: 0 };
-    var c = h.cls;
+    var c = h.cls, tw = turnW(h.vf == null ? h.facing : h.vf), hf = tw < 0 ? -1 : 1; g.scale(Math.abs(tw), 1);
     tryf(function () {
       var A = ART(), Hh = A && A.heroes && A.heroes[c];
-      if (Hh && typeof Hh.draw === 'function' && c !== 'necromancer') Hh.draw(g, 0, 0, h.facing, st, S.t, o);
-      else if (A && typeof A.drawPlayer === 'function') A.drawPlayer(g, 0, 0, h.facing, st, S.t, o);
+      if (Hh && typeof Hh.draw === 'function' && c !== 'necromancer') Hh.draw(g, 0, 0, hf, st, S.t, o);
+      else if (A && typeof A.drawPlayer === 'function') A.drawPlayer(g, 0, 0, hf, st, S.t, o);
       else { g.fillStyle = '#2a2420'; g.beginPath(); g.ellipse(0, -34, 13, 34, 0, 0, TAU); g.fill(); g.beginPath(); g.arc(0, -72, 8, 0, TAU); g.fill(); }
       return true;
     }, false);
@@ -31883,7 +32012,7 @@ window.COMPANION = {
   /* ---- NPCs: procedural painted figures (design units, feet at 0,0, facing +x) */
   function drawNPC(s) {
     var ctx = S.ctx, u = S.u, x = sx(s.x), gy = S.gy, sc = HS * u, t = S.t;
-    var face = s.face; if (s.id !== 'smith' && (S.near === s || (S.pn && S.pn.id === s.id))) face = S.hero.x < s.x ? -1 : 1;
+    var face = s.vf == null ? npcFace(s) : turnW(s.vf);
     shadowE(ctx, x, gy + 1 * u, 26 * sc, 4.5 * sc, 0.6);
     ctx.save(); ctx.translate(x, gy); ctx.scale(sc * face, sc);
     if (s.id === 'smith') paintSmith(ctx, t); else if (s.id === 'seer') paintSeer(ctx, t, true); else if (s.id === 'fence') paintFence(ctx, t, face);
@@ -32332,9 +32461,9 @@ window.COMPANION = {
     go: function (id) { go(id, false); }, talk: function (id) { if (S) talk(id); },
     potions: function () { return SV.potions | 0; },
     takePotions: function (max) { var n = Math.min(SV.potions | 0, max == null ? 99 : Math.max(0, max | 0)); SV.potions -= n; save(); return n; },
-    potionHook: false,
+    potionHook: false, _warp: function (x) { if (S) { S.hero.x = x; S.hero.vx = 0; S.target = null; } },   // test hook
     stations: function () { return ST.map(function (s) { return { id: s.id, name: s.name, role: s.role, x: s.x }; }); },
-    state: function () { return S ? { hero: { x: Math.round(S.hero.x), vx: Math.round(S.hero.vx), facing: S.hero.facing, cls: S.hero.cls }, cam: Math.round(S.cam), near: S.near && S.near.id, panel: S.pn && S.pn.id, tab: S.pn && S.pn.tab, ext: S.ext, walking: !!S.target, drawMs: Math.round(S.drawMs * 10) / 10 } : null; }
+    state: function () { return S ? { hero: { x: Math.round(S.hero.x), vx: Math.round(S.hero.vx), facing: S.hero.facing, vf: S.hero.vf, cls: S.hero.cls }, npc: ST.reduce(function (o, s) { if (s.kind === 'npc') o[s.id] = s.vf; return o; }, {}), cam: Math.round(S.cam), near: S.near && S.near.id, panel: S.pn && S.pn.id, tab: S.pn && S.pn.tab, ext: S.ext, walking: !!S.target, drawMs: Math.round(S.drawMs * 10) / 10 } : null; }
   };
 })();
 </script>
@@ -36366,6 +36495,21 @@ window.COMPANION = {
     for (i = 0; i < enemies.length; i++) turnTick(enemies[i], dt, enemies[i].fly ? 0.13 : 0.17);
     for (i = 0; i < skeletons.length; i++) turnTick(skeletons[i], dt, 0.15);
     if (boss) turnTick(boss, dt, 0.24);
+    heroTurnTick(player, dt);
+  }
+  // run 26: the heroes were the only figures that still flipped round in a single frame. Same rule as the foes, but quicker:
+  // 0.15 s on the run, 0.09 s in the middle of a strike (the new side shows before the blow lands), at once for a dodge or a
+  // dash (those start with their own crouch) and after a shadow step. Draw-only: p.facing itself still changes at once.
+  function heroTurnTick(p, dt) {
+    if (!p || SIM) return;
+    var tg = p.facing < 0 ? -1 : 1, jump = p._tx != null && Math.abs(p.x - p._tx) > 60; p._tx = p.x;
+    if (p.vf == null || p.dead || p.dodge || p.dash || jump) { p.vf = tg; p.turning = 0; return; }
+    if (p.vf === tg) { p.turning = 0; return; }
+    if (p.turning !== tg) {   // the turn begins: a hero at speed digs in his heels
+      p.turning = tg;
+      if (p.onGround && p.vx * tg < -110) { addEffect('step_dust', p.x - tg * 12, p.y - 2, 0.4); addEffect('step_dust', p.x - tg * 3, p.y - 2, 0.3); }
+    }
+    p.vf = approach(p.vf, tg, 2 * dt / (p.castT > 0 || p.forceT > 0 ? 0.09 : 0.15));
   }
   // applies the turn squash around (x, feet) and returns the facing to draw with
   function turnXf(o, minS) {
@@ -36828,15 +36972,15 @@ window.COMPANION = {
     var sy = 1, sx = 1;
     if (p.landT > 0 && !p.dead) { var q = p.landT / 0.14; sy = 1 - 0.12 * q; sx = 1 + 0.1 * q; }
     else if (p.dodge) { var dk = p.dodge.t / p.dodge.dur; sy = 1 - 0.1 * Math.sin(Math.PI * dk); sx = 1 + 0.06 * Math.sin(Math.PI * dk); }
-    if (p.turnT > 0) sx *= 1 - 0.18 * Math.sin(Math.PI * (1 - p.turnT / 0.14));
     ctx.save();
     if (sx !== 1 || sy !== 1) { ctx.translate(p.x, p.y); ctx.scale(sx, sy); ctx.translate(-p.x, -p.y); }
     if (!p.dead && !p.dodge && p.lean && Math.abs(p.lean) > 0.01) { ctx.translate(p.x, p.y); ctx.rotate(p.lean * (st === 'hurt' ? 0.16 : 0.1)); ctx.translate(-p.x, -p.y); }
+    var fc = turnXf(p, 0.34);   // run 26: a smooth turn; fc = the side to draw
     var RD = !rim && RAD && window.RADIANCE && typeof RADIANCE.drawHero === 'function' ? RADIANCE : null;
     if (CDEF && H && typeof H.draw === 'function') {
-      try { if (RD) RD.drawHero(ctx, function (g) { H.draw(g, p.x, p.y, p.facing, st, at, o); }, p.x, p.y, t, RAD, { dead: p.dead }); else H.draw(ctx, p.x, p.y, p.facing, st, at, o); } catch (e) { warnOnce('hero', e); }
-    } else if (RD) { try { RD.drawHero(ctx, function (g) { A.drawPlayer(g, p.x, p.y, p.facing, st, at, o); }, p.x, p.y, t, RAD, { dead: p.dead }); } catch (e) { warnOnce('hero', e); } }
-    else A.drawPlayer(ctx, p.x, p.y, p.facing, st, at, o);
+      try { if (RD) RD.drawHero(ctx, function (g) { H.draw(g, p.x, p.y, fc, st, at, o); }, p.x, p.y, t, RAD, { dead: p.dead }); else H.draw(ctx, p.x, p.y, fc, st, at, o); } catch (e) { warnOnce('hero', e); }
+    } else if (RD) { try { RD.drawHero(ctx, function (g) { A.drawPlayer(g, p.x, p.y, fc, st, at, o); }, p.x, p.y, t, RAD, { dead: p.dead }); } catch (e) { warnOnce('hero', e); } }
+    else A.drawPlayer(ctx, p.x, p.y, fc, st, at, o);
     ctx.restore();
   }
   function drawHeroPortrait(x, y, w, h) {
@@ -37753,7 +37897,8 @@ window.COMPANION = {
     if (p.onGround && sp > 40) {
       // run 10: each hero rig reports how much ground one run cycle covers at this speed (no foot slide); necro keeps 150
       var Hs = CDEF && A.heroes && A.heroes[CLS], SL = Hs && typeof Hs.strideLen === 'function' ? clamp(+Hs.strideLen(sp / RUN) || 150, 30, 200) : 150;
-      var prev = p.runPhase || 0; p.runPhase = (prev + sp * dt / SL) % 1;
+      var prev = p.runPhase || 0; p.runPhase = (prev + sp * dt / SL * (p.vx * p.facing < 0 ? 0.3 : 1)) % 1;   // run 26: braking into a turn, the feet dig in instead of pedalling backwards
+     
       if ((prev < 0.5 && p.runPhase >= 0.5) || p.runPhase < prev) { var hz = hazardAt(p.x); addEffect(hz && hz.kind === 'water' ? 'step_splash' : 'step_dust', p.x - p.facing * 8, p.y - 2, 0.35); sfx(hz && hz.kind === 'water' ? 'step_water' : SURFACE[THEME] || 'step_stone', 0, p.x); }
     }
     if (p.lastFacing != null && p.lastFacing !== p.facing) p.turnT = 0.14;
@@ -39946,6 +40091,8 @@ window.COMPANION = {
     // run 25: back in control and running = running legs, not the stagger pose sliding along the floor
     var hurtTo = p.onGround && p.wantX && p.vx * p.wantX > 0 && Math.abs(p.vx) > 90 ? 0.12 : 0;
     var st = p.dead ? 'dead' : p.dodge ? 'dodge' : p.forceT > 0 && p.forceState ? p.forceState : p.hurtT > hurtTo ? 'hurt' : p.castT > 0 ? (CDEF ? 'attack' : 'cast') : Math.abs(p.vx) > 40 ? 'run' : 'idle';
+    // run 26: turning round on the run passes through standstill for a frame or two: stay in the run, no blink of the rest pose
+    if (st === 'run') p._ranT = t; else if (st === 'idle' && p.onGround && Math.abs(p.wantX || 0) > 0.15 && t - (p._ranT == null ? -9 : p._ranT) < 0.12) st = 'run';
     if (p.castT > 0 && !(p.castDur >= p.castT)) p.castDur = p.castT;
     if (p.castT <= 0) p.castDur = 0;
     ctx.save();
@@ -41271,6 +41418,12 @@ window.COMPANION = {
 > be lost again.
 
 ## Open notes
+- (run 27, 2026-12-29: no new owner notes; for the "movement animations polished to perfection" note, starts, stops, dodges,
+  staggers and skills now flow into the next move as one figure. Still waiting for your verdict on the 2.5D preview before
+  building Acts 2–5.)
+- (run 26, 2026-12-29: no new owner notes; for the "movement animations polished to perfection" note, heroes now turn round
+  smoothly and every blow of a combo starts where the last one ended. Still waiting for your verdict on the 2.5D preview
+  before building Acts 2–5.)
 - (run 25, 2026-12-29: no new owner notes; for the "movement animations polished to perfection" note, the Necromancer now runs
   while he casts, weapons return to rest without doubling, heroes run on after a hit from behind. Still waiting for your
   verdict on the 2.5D preview before building Acts 2–5.)
@@ -41504,6 +41657,30 @@ window.COMPANION = {
       New tool `python3 comp.py [level]` → shots/comp_strip.png (fake-clock filmstrip; prints vf + cloth per frame).
       Owner: is the companion cloth visible enough on the phone, or should it swing harder?
 
+## Run 27 (2026-12-29) — "movement animations polished to perfection" note
+- [x] Pose tweens instead of cross-fades (art-heroes-a.js TW / tweenPose / tweenFrame / wholePose; art-heroes-b.js D.tw / tweenPose), draw-only.
+      Any change of state group (idle + settle + land = one group) blends the skeleton from the pose on screen into the live target pose:
+      start 7 frames, stop 9, action -> run 6 / rest 8, into a strike or dodge 4, stagger 3, death 6 (twFrames, 1/60 s). wholePose joins the two
+      layers of a moving strike into one figure. Untouched: combo starts (strikeIn), strike recovery (recoverPose), shadow step's fade-in,
+      rising after death. Cross-fades remain only between idle and its cloth-settle frames.
+- [x] Cost: each in-between frame is baked once (small LRU of 24): ~1.4 ms script at 4x throttle for the figure itself; with software raster
+      7-14 ms at 4x, which a GPU does. TWMS over 4 ms holds each one for two frames. Check: `python3 run27.py` (~3 min; `film` = strips only;
+      shots/r27_<class>.png). Owner: do starts and stops feel right on the phone, and is there any hitch when you start to run?
+
+## Run 26 (2026-12-29) — "movement animations polished to perfection" note
+- [x] Hero turns (game.js heroTurnTick: p.vf, same rule as turnTick; heroDraw uses turnXf(p, 0.34)). 0.15 s, 0.09 s while castT / forceT
+      runs, at once for dodge / dash / jumps over 60 px. p.facing is untouched. Heel dust on a turn at speed, runPhase at 30% while
+      the hero still slides the old way, 'run' held through the standstill (p._ranT). Skipped in SIM.
+- [x] Strike starts (art-heroes-a.js strikeIn / strikePose, art-heroes-b.js the same with D.inn): the first ~28% of attack / claw / roar /
+      cast blends from the last blow's end, the recovery frame, the running carry or the rest pose. On the move heroes-b keeps only
+      two starting poses per blow (its frames are cached per stride phase). art.js: a cast that cuts a cast eases too.
+- [x] The cross-fade no longer draws a mirrored copy when the hero turns during it (both hero files).
+- [x] Town (town.js glide / turnW / npcFace): hero 0.18 s, townsfolk 0.3 s. Check: `python3 run26.py` (~3 min; `film` = strips only,
+      `combo` = combos only; shots/r26_turn.png, r26_combo.png).
+      Owner: is the turn quick enough on the phone, or does it feel soft? (heroTurnTick 0.15 / 0.09)
+- [x] Dodge / leap / spin / hurt -> strike cross-fade, standing idle -> run start (both done run 27).
+- [ ] The hero landing the last combo blow could step forward (draw-only offset).
+
 ## Run 25 (2026-12-29) — "movement animations polished to perfection" note
 - [x] Necromancer casts on the move (art.js nCastMove, draw-only): nCast blended with nRun by speed (feet, bob, hem, cloak from the
       run; hand, flame, head from the cast; staff 65% run). Standing casts are untouched.
@@ -41513,8 +41690,9 @@ window.COMPANION = {
 - [x] Hurt while running (game.js drawPlayer hurtTo / p.wantX): the stagger pose ends once the hero has control and moves the way he
       is steered; skid dust during the knockback. Dev hook GAME._hurtPlayer. Check: `python3 run25.py` (~1 min; shots/r25_*.png).
       Owner: does the Necromancer's hold-to-cast run look right on the phone?
-- [ ] Next candidates: combo blow -> next blow still cross-fades for 0.05 s; the necromancer's stride (150 px per cycle) is longer than
-      his feet cover (owner said he looks fine: ask before touching it); turning round in the middle of a strike.
+- [x] Combo blow -> next blow, turning round in the middle of a strike (both done run 26).
+- [ ] Ask the owner first: the necromancer's stride (150 px per cycle) is longer than
+      his feet cover (owner said he looks fine: ask before touching it).
 
 ## Run 24 (2026-12-29) — "movement animations polished to perfection" note
 - [x] Barbarian + Paladin fight on the move (art-heroes-a.js, draw-only). attack / roar / block / dawnfall at speed > 0.15 are drawn
@@ -41641,6 +41819,30 @@ window.COMPANION = {
 </script>
 <script type="text/plain" data-src="CHANGELOG.md">
 # Crypt of Ash — CHANGELOG
+
+## 2026-12-29 (run 27: one hero, never two)
+- Source restored from the published page with recover.py (byte-for-byte rebuild); baseline tests green before changes.
+- Barbarian, Paladin, Amazon and Assassin now move from one action into the next. Starting and stopping a run, coming out of a
+  dodge, a stagger, Iron Tempest, Earthsplitter Leap, Bulwark Charge or Shadow Step, and striking straight out of any of these:
+  the legs, arms and weapon travel there. Before, two finished figures dissolved into each other for up to 0.17 s, which showed
+  two swords or two pairs of legs every time you started or stopped. The Necromancer already worked this way.
+- Setting off, the hero lifts his feet into the first stride; stopping, he puts them down and brings the weapon back up.
+- Out of Iron Tempest the Barbarian opens up from the spin at once. The Amazon sets her arrow only when the bow is up.
+- If a device draws these in-between frames slowly, it uses half as many, so the frame rate doesn't pay for them.
+- Purely visual: controls, attack timing, damage, hit areas, loot and balance are unchanged. New check run27.py (embedded).
+
+## 2026-12-29 (run 26: heroes that turn, blows that flow)
+- Source restored from the published page with recover.py (byte-for-byte rebuild); baseline tests green before changes.
+- All five heroes now turn round smoothly. They were the only figures left that flipped in a single frame. On the run the
+  turn takes about 0.15 s, in the middle of a strike under 0.1 s, and a dodge still goes the new way at once. The controls
+  react exactly as fast as before; only the picture changed.
+- Turning at full speed, a hero digs in his heels with a puff of dust, his feet stop pedalling backwards while he brakes, and
+  he no longer blinks into the standing pose for a frame as he changes direction.
+- Combos flow: every blow starts from where the last one left the weapon. Before, each blow jumped back to the rest pose under
+  a short cross-fade, which showed two swords, maces, bows or sets of claws. The first blow from standing or running, too.
+- A Necromancer spell that cuts the last one short no longer makes his arm jump.
+- In town the hero turns smoothly too, and Kael and Ivo turn to face you instead of flipping.
+- Purely visual: controls, attack timing, damage, hit areas, loot and balance are unchanged. New check run26.py (embedded).
 
 ## 2026-12-29 (run 25: casting on the move, strikes that settle)
 - Source restored from the published page with recover.py (byte-for-byte rebuild); baseline tests green before changes.
@@ -42553,7 +42755,7 @@ def rep(m):
     if '</'+tag in body.lower(): sys.exit('ERROR: </%s inside %s'%(tag,name))
     return '<%s>/* %s%s */\n%s</%s>'%(tag,name,extra,body,tag)
 html=re.sub(r'\{\{(script|style):([\w.-]+?)( \(fallback\))?\}\}',rep,tpl)
-DOCS=['FEEDBACK.md','BACKLOG.md','CHANGELOG.md']+sorted(os.path.basename(p) for p in glob.glob(os.path.join(here,'V*.md')))+['build.py','recover.py','test.py','tour.py','tiers.py','balance.py','cloth.py','bossbench.py','profile.py','turn.py','comp.py','rad.py','pal.py','walk.py','run11.py','run12.py','run13.py','run14.py','run15.py','run16.py','run17.py','run18.py','run19.py','run20.py','run21.py','run22.py','run23.py','run24.py','run25.py']
+DOCS=['FEEDBACK.md','BACKLOG.md','CHANGELOG.md']+sorted(os.path.basename(p) for p in glob.glob(os.path.join(here,'V*.md')))+['build.py','recover.py','test.py','tour.py','tiers.py','balance.py','cloth.py','bossbench.py','profile.py','turn.py','comp.py','rad.py','pal.py','walk.py','run11.py','run12.py','run13.py','run14.py','run15.py','run16.py','run17.py','run18.py','run19.py','run20.py','run21.py','run22.py','run23.py','run24.py','run25.py','run26.py','run27.py']
 def docs():
     out=[]
     for n in DOCS:
@@ -44818,6 +45020,175 @@ with sync_playwright() as pw:
             else: ok(all(q['s'] != 'run' for q in seq if q['h'] > 0), c + ' without input the stagger plays to the end')
         pg.evaluate('()=>{try{GAME.abandon()}catch(e){}; try{META.close()}catch(e){}}'); pg.clock.run_for(300)
     strip('r25_hurt.png', rows, 1)
+    b.close()
+print('PAGE ERRORS:', len(errs)); [print('  ', e) for e in errs[:10]]
+print('FAILED:', bad); sys.exit(1 if errs or bad else 0)
+</script>
+<script type="text/plain" data-src="run26.py">
+#!/usr/bin/env python3
+"""Run 26 check: heroes turn smoothly, strikes start from where the weapon is (draw-only). Fake clock.
+ (1) all classes: turning round on the run glides over ~0.15 s (p.facing itself changes at once), the drawn side swaps once, no blink of the
+     rest pose; a strike to the other side turns within 0.1 s; a dodge turns at once;
+ (2) every blow of a combo (standing and on the move) starts as ONE figure: no see-through second weapon in its first frames;
+ (3) town: the hero and the townsfolk turn smoothly;
+ (4) zero page errors. Filmstrips shots/r26_turn.png, r26_combo.png.   usage: python3 run26.py [film]"""
+import os, sys, base64, io
+from playwright.sync_api import sync_playwright
+from PIL import Image, ImageDraw
+here = os.path.dirname(os.path.abspath(__file__)); shots = os.path.join(here, 'shots'); os.makedirs(shots, exist_ok=True)
+FILM = 'film' in sys.argv; bad = []; errs = []; ALL = ['necromancer', 'barbarian', 'amazon', 'paladin', 'assassin']
+def ok(c, label, extra=''):
+    print(('  ok  ' if c else '  FAIL ') + label + ('  ' + str(extra) if extra != '' else ''))
+    if not c: bad.append(label)
+def grab(pg): return Image.open(io.BytesIO(base64.b64decode(pg.evaluate('()=>document.getElementById("game").toDataURL("image/png")').split(',', 1)[1]))).convert('RGB')
+def strip(name, rows):
+    w, h = rows[0][1][0].size; n = max(len(r[1]) for r in rows)
+    out = Image.new('RGB', (n * w, len(rows) * h)); d = ImageDraw.Draw(out)
+    for r, (lab, row) in enumerate(rows):
+        for i, im in enumerate(row): out.paste(im, (i * w, r * h))
+        d.text((4, r * h + 4), lab, fill=(255, 255, 0))
+    out.save(os.path.join(shots, name)); print('wrote shots/' + name, out.size)
+# draw the rig itself: [state, seconds, opts] segments sampled every 1/60 s (as in run25.py)
+RIG = '''([c,segs,want])=>{var T=900,y=105,out=[],n=0;
+  function one(st,o){var cv=document.createElement('canvas');cv.width=240;cv.height=240;var g=cv.getContext('2d');g.setTransform(2,0,0,2,0,0);
+    if(c==='necromancer')ART.drawPlayer(g,60,y,1,st,T,o);else ART.heroes[c].draw(g,60,y,1,st,T,o);return cv}
+  segs.forEach(function(s){var N=Math.round(s[1]*60);for(var i=0;i<N;i++){T+=1/60;var o=Object.assign({k:0,combo:0,skill:'',speed:0,phase:0,onGround:true,land:0,vy:0},s[2]||{});
+    if(o.k==='t')o.k=i/N; if(o.phase==='t')o.phase=(n/60*1.8)%1; var cv=one(s[0],o); if(want.indexOf(n)>=0)out.push(cv.toDataURL()); n++}}); return out}'''
+def img(u): return Image.open(io.BytesIO(base64.b64decode(u.split(',', 1)[1])))
+def onbg(u):
+    i = img(u); bg = Image.new('RGBA', i.size, (92, 88, 100, 255)); bg.alpha_composite(i); return bg.convert('RGB').crop((20, 20, 230, 230))
+def seethrough(i): return sum(1 for v in i.getchannel('A').tobytes() if 90 < v < 235)
+CH = {'barbarian': ('attack', [.2, .2, .26]), 'paladin': ('attack', [.26, .32]), 'amazon': ('attack', [.24, .24]), 'assassin': ('claw', [.15, .15, .15, .15])}
+with sync_playwright() as pw:
+    b = pw.chromium.launch(executable_path='/usr/bin/google-chrome')
+    pg = b.new_context(viewport={'width': 952, 'height': 427}, has_touch=True, is_mobile=True, device_scale_factor=2).new_page()
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.clock.install(); pg.goto('file://' + here + '/mobile.html'); pg.clock.run_for(1500); pg.clock.pause_at(pg.evaluate('Date.now()') + 500)
+    # --- (2) combos on the rig: back to back, and with the short pause the cooldown leaves (weapon on its way back)
+    rows = []
+    for c, (st, durs) in CH.items():
+        for mv in (0, 1):
+            for gap in (0, .05):
+                o0 = {'speed': mv, 'phase': 't' if mv else 0}; rest = ['run' if mv else 'idle', gap, o0]; segs = [['run' if mv else 'idle', .5, o0]]; starts = []; n = 30
+                for i, d in enumerate(durs):
+                    starts.append(n); segs.append([st, d, dict(o0, k='t', combo=i)]); n += round(d * 60)
+                    if gap: segs.append(rest); n += round(gap * 60)
+                w = sorted(set(x for s in starts for x in range(s - 1, s + 5)))
+                u = pg.evaluate(RIG, [c, segs, w]); fr = dict(zip(w, u))
+                if gap == 0: rows.append((c + (' running' if mv else ' standing') + ': last frame of a blow, first of the next', [onbg(fr[x]) for s in starts[:3] for x in range(s - 1, s + 4)]))
+                if FILM: continue
+                ref = min(seethrough(img(fr[s - 1])) for s in starts)
+                see = [[seethrough(img(fr[s + j])) for j in (0, 1, 2, 3)] for s in starts]; worst = max(max(x[1:3]) for x in see)
+                ok(worst < ref + 400, '%s %s, pause %.2f s: each blow starts as one figure' % (c, 'running' if mv else 'standing', gap), (see, ref))
+    strip('r26_combo.png', rows)
+    if 'combo' in sys.argv: sys.exit()
+    # --- (1) turns in the real game
+    rows = []
+    for c in ALL:
+        pg.evaluate('([c])=>{try{CHARSELECT.close()}catch(e){}; window.GAME_TEST_CLASS=c; try{META.createHero(c)}catch(e){}; try{META.close()}catch(e){}; try{R3D.setMode("off")}catch(e){}; GAME.pause(false); GAME.startLevel(2,{paid:true})}', [c]); pg.clock.run_for(1500)
+        pg.evaluate("""(c)=>{GAME.enemies.forEach(function(e){e.x+=5000;e.minX=e.maxX=null}); GAME.teleport(900); window.__st='';window.__f=0; if(!window.__wr)window.__wr={};
+          if(!__wr[c]){__wr[c]=1; var w=function(d){return function(g,x,y,f,s){__st=s;__f=f;return d.apply(this,arguments)}}; if(c==='necromancer')ART.drawPlayer=w(ART.drawPlayer);else{var H=ART.heroes[c];H.draw=w(H.draw)}}}""", c)
+        def sample(n, shoot=False):
+            seq = []; row = []
+            for f in range(n):
+                pg.clock.run_for(17); q = pg.evaluate('()=>{var p=GAME.player,q=GAME.toCss(p.x,p.y);return {s:__st,f:__f,face:p.facing,vf:p.vf,vx:p.vx,x:q.x,y:q.y,dg:!!p.dodge}}'); seq.append(q)
+                if shoot:
+                    im = grab(pg); k = im.width / 952; row.append(im.crop((int((q['x'] - 55) * k), int((q['y'] - 98) * k), int((q['x'] + 55) * k), int((q['y'] + 12) * k))).resize((130, 130), Image.LANCZOS))
+            return seq, row
+        pg.keyboard.down('d'); pg.clock.run_for(700); pg.keyboard.up('d'); pg.keyboard.down('a'); s, row = sample(14, True); rows.append((c, row))
+        v = [q['vf'] for q in s]; mid = sorted(set(round(x, 2) for x in v if abs(x) < 1)); turn = [i for i, q in enumerate(s) if q['face'] < 0]
+        ok(len(mid) >= 6 and all(v[i + 1] <= v[i] for i in range(len(v) - 1)) and v[-1] == -1, c + ' turns smoothly on the run', [round(x, 2) for x in v])
+        ok(turn and turn[0] <= 2, c + ' faces the new way at once for the controls', turn[:1])
+        ok(sum(1 for i in range(len(s) - 1) if s[i]['f'] != s[i + 1]['f']) == 1, c + ' swaps sides exactly once')
+        ok(all(q['s'] == 'run' for q in s), c + ' never blinks into the rest pose while turning', sorted(set(q['s'] for q in s)))
+        pg.keyboard.up('a'); pg.clock.run_for(500)
+        pg.evaluate("()=>{var p=GAME.player;p.facing=1;p.castT=p.castDur=.3}"); s, _ = sample(8); n = next((i for i, q in enumerate(s) if q['vf'] == 1), 99)
+        ok(2 <= n <= 6 and s[-1]['f'] == 1, c + ' turns into a strike within 0.1 s', [round(q['vf'], 2) for q in s])
+        pg.clock.run_for(900); pg.keyboard.down('a'); pg.keyboard.press('Space'); s, _ = sample(4); pg.keyboard.up('a'); d = [q for q in s if q['dg']]
+        ok(d and all(q['vf'] == q['face'] == q['f'] for q in d[1:]), c + ' dodges the new way at once', len(d))
+        pg.evaluate('()=>{try{GAME.abandon()}catch(e){}; try{META.close()}catch(e){}}'); pg.clock.run_for(300)
+    strip('r26_turn.png', rows)
+    # --- (3) town
+    if not FILM:
+        pg.evaluate('()=>{TOWN.open()}'); pg.clock.run_for(1500)
+        def town(key, ms):
+            pg.keyboard.down(key); out = []
+            for _ in range(ms // 17): pg.clock.run_for(17); out.append(pg.evaluate('()=>{var s=TOWN.state();return s&&[s.hero.vf,s.npc]}'))
+            pg.keyboard.up(key); return out
+        a = town('a', 700); a += town('d', 700); v = [x[0] for x in a if x]
+        ok(sum(1 for x in v if abs(x) < 1) >= 6, 'town: the hero turns smoothly', [round(x, 2) for x in v if abs(x) < 1][:14])
+        pg.evaluate('()=>TOWN._warp&&TOWN._warp(1395)'); pg.clock.run_for(600); a = town('d', 900); s = [x[1]['seer'] for x in a if x]
+        ok(sum(1 for x in s if abs(x) < 1) >= 6, 'town: a townsman turns to follow you', [round(x, 2) for x in s if abs(x) < 1][:20])
+    b.close()
+print('PAGE ERRORS:', len(errs)); [print('  ', e) for e in errs[:10]]
+print('FAILED:', bad); sys.exit(1 if errs or bad else 0)
+</script>
+<script type="text/plain" data-src="run27.py">
+#!/usr/bin/env python3
+"""Run 27 check: every change of state moves ONE figure (draw-only: art-heroes-a.js / -b.js tweenPose, TW). Fake clock.
+ (1) rig: idle, run, dodge, stagger, skills and strikes into each other: no frame of the change shows a see-through second figure;
+     starts and stops of a run really pass through in-between poses; fading in after death never blends a lying body;
+ (2) real game, all classes: start, stop, dodge and get hit while running: zero page errors, controls unchanged (vx rises at once).
+ Filmstrips shots/r27_<class>.png.   usage: python3 run27.py [film] [class ...]"""
+import os, sys, base64, io
+from playwright.sync_api import sync_playwright
+from PIL import Image, ImageDraw, ImageChops
+here = os.path.dirname(os.path.abspath(__file__)); shots = os.path.join(here, 'shots'); os.makedirs(shots, exist_ok=True)
+A = {'barbarian': 'attack', 'paladin': 'attack', 'amazon': 'attack', 'assassin': 'claw'}
+FILM = 'film' in sys.argv; cl = [c for c in sys.argv[1:] if c in A] or list(A); bad = []; errs = []
+SK = {'barbarian': [('cast', .6, {'skill': 'iron_tempest', 'k': 't'}), ('cast', .9, {'skill': 'earthsplitter_leap', 'k': 't'})], 'paladin': [('cast', .6, {'skill': 'bulwark_charge', 'k': 't'})],
+      'amazon': [], 'assassin': [('cast', .3, {'skill': 'shadow_step', 'k': 't'}), ('cast', .235, {'skill': 'ember_mine', 'k': 't'})]}
+def ok(c, label, extra=''):
+    print(('  ok  ' if c else '  FAIL ') + label + ('  ' + str(extra) if extra != '' else ''))
+    if not c: bad.append(label)
+RIG = '''([c,segs,want])=>{var T=window.__T=(window.__T||900)+50,y=105,out=[],n=0;
+  segs.forEach(function(s){var N=Math.round(s[1]*60);for(var i=0;i<N;i++){T+=1/60;var o=Object.assign({k:0,combo:0,skill:'',speed:0,phase:0,onGround:true,land:0,vy:0},s[2]||{});
+    if(o.k==='t')o.k=i/N; if(o.phase==='t')o.phase=(n/60*1.8)%1; var cv=document.createElement('canvas');cv.width=cv.height=240;var g=cv.getContext('2d');g.setTransform(2,0,0,2,0,0);
+    ART.heroes[c].draw(g,60,y,1,s[0],T,o); if(want.indexOf(n)>=0)out.push(cv.toDataURL()); n++}}); return out}'''
+def img(u): return Image.open(io.BytesIO(base64.b64decode(u.split(',', 1)[1])))
+def onbg(i): bg = Image.new('RGBA', i.size, (92, 88, 100, 255)); bg.alpha_composite(i); return bg.convert('RGB').crop((20, 20, 230, 230))
+def see(i): return sum(1 for v in i.getchannel('A').tobytes() if 90 < v < 235)
+def diff(a, b): return sum(1 for v in ImageChops.difference(onbg(a), onbg(b)).convert('L').tobytes() if v > 24)
+def cases(c):
+    at = (A[c], .25, {'k': 't'}); atm = (A[c], .25, {'k': 't', 'speed': 1, 'phase': 't'}); run = ('run', .4, {'speed': 1, 'phase': 't'}); idle = ('idle', .4, {}); dg = ('dodge', .36, {'k': 't'}); hu = ('hurt', .2, {})
+    L = [('idle > run', [idle, run]), ('run > idle', [run, idle]), ('dodge > strike', [idle, dg, at]), ('dodge > strike running', [run, dg, atm]), ('hurt > strike', [idle, hu, at]), ('dodge > run', [run, dg, run]),
+         ('dodge > idle', [idle, dg, idle]), ('hurt > run', [run, hu, run]), ('hurt > idle', [idle, hu, idle]), ('strike running > dodge', [run, atm, dg]), ('strike > hurt', [idle, at, hu]), ('strike, starts to run', [idle, (A[c], .12, {'k': .7}), (A[c], .12, {'k': .7, 'speed': 1, 'phase': 't'})])]
+    for i, s in enumerate(SK[c]): L += [('%s > strike' % s[2]['skill'], [idle, s, at]), ('%s > idle' % s[2]['skill'], [idle, s, idle]), ('%s > run' % s[2]['skill'], [run, s, run])]
+    return L
+with sync_playwright() as pw:
+    b = pw.chromium.launch(executable_path='/usr/bin/google-chrome')
+    pg = b.new_context(viewport={'width': 952, 'height': 427}, has_touch=True, is_mobile=True, device_scale_factor=2).new_page()
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.clock.install(); pg.goto('file://' + here + '/mobile.html'); pg.clock.run_for(1500); pg.clock.pause_at(pg.evaluate('Date.now()') + 500)
+    for c in cl:
+        rows = []
+        for lab, segs in cases(c):
+            n = sum(round(s[1] * 60) for s in segs[:-1]); f = [img(u) for u in pg.evaluate(RIG, [c, [list(s) for s in segs], [n - 1] + list(range(n, n + 12))])]
+            rows.append((c + ' ' + lab, [onbg(x) for x in f]))
+            if FILM: continue
+            v = [see(x) for x in f]; ref = max(v[0] if 'dodge >' not in lab and 'tempest' not in lab else 0, see(f[-1]))   # dodge / whirl draw live streaks of their own
+            ok(max(v[1:5]) < min(ref, 1100) + 420 or lab.endswith('> dodge'), '%s: %s is one figure' % (c, lab), (v[1:7], ref))
+            if lab in ('idle > run', 'run > idle'):
+                d = [diff(f[i], f[i + 1]) for i in range(len(f) - 1)]
+                ok(sum(1 for x in d[:7] if x > 60) >= 5, '%s: %s passes through in-between poses' % (c, lab), d)
+        w = rows[0][1][0].size[0]; out = Image.new('RGB', (13 * w, len(rows) * w)); d = ImageDraw.Draw(out)
+        for r, (lab, row) in enumerate(rows):
+            for i, im in enumerate(row): out.paste(im, (i * w, r * w))
+            d.text((4, r * w + 4), lab, fill=(255, 255, 0))
+        out.save(os.path.join(shots, 'r27_%s.png' % c)); print('wrote shots/r27_%s.png' % c)
+        if FILM: continue
+        dead = pg.evaluate(RIG, [c, [['dead', 1.3, {}], ['idle', .3, {}]], [77, 78, 80, 84]]); h = [img(u).getchannel('A').getbbox() for u in dead]
+        ok(h[1][1] < 70, '%s: standing up after death never bends a lying body' % c, h)
+    if not FILM:
+        for c in ['necromancer'] + cl:
+            pg.evaluate('([c])=>{try{CHARSELECT.close()}catch(e){}; window.GAME_TEST_CLASS=c; try{META.createHero(c)}catch(e){}; try{META.close()}catch(e){}; try{R3D.setMode("off")}catch(e){}; GAME.pause(false); GAME.startLevel(2,{paid:true})}', [c]); pg.clock.run_for(1500)
+            pg.evaluate('()=>{GAME.enemies.forEach(function(e){e.x+=5000;e.minX=e.maxX=null}); GAME.teleport(900)}'); pg.clock.run_for(200)
+            pg.keyboard.down('d'); pg.clock.run_for(51); v = pg.evaluate('GAME.player.vx'); pg.clock.run_for(400)
+            pg.keyboard.press('Space'); pg.clock.run_for(380); pg.keyboard.press('j'); pg.clock.run_for(120)
+            pg.evaluate('()=>{try{GAME._hurtPlayer(1,GAME.player.x+40)}catch(e){}}'); pg.clock.run_for(500); pg.keyboard.up('d'); pg.clock.run_for(400)
+            q = pg.evaluate('()=>({x:GAME.player.x,vx:GAME.player.vx,dead:GAME.player.dead})')
+            ok(v > 30 and q['x'] > 1000 and not q['dead'], c + ' in the game: start, dodge, strike, stagger, stop', (round(v), q))
+            pg.evaluate('()=>{try{GAME.abandon()}catch(e){}; try{META.close()}catch(e){}}'); pg.clock.run_for(300)
     b.close()
 print('PAGE ERRORS:', len(errs)); [print('  ', e) for e in errs[:10]]
 print('FAILED:', bad); sys.exit(1 if errs or bad else 0)
