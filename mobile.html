@@ -21363,15 +21363,15 @@ S.add(31, { id: 'aurora_field', name: 'The Field of Green Fire', blurb: 'The dea
     K.poly(g, [-92, 2, -98, -330, -66, -352, -52, 2], '#17424e'); K.poly(g, [92, 2, 98, -340, 66, -356, 52, 2], '#123640'); K.poly(g, [-128, -318, 124, -330, 132, -368, -120, -364], '#1c4c58'); K.poly(g, [-122, -362, 132, -368, 126, -378, 40, -382, -112, -374], '#dcfff2'); K.halo(g, 0, -160, 150, '80,255,170', 0.4); each(5, function (i) { K.line(g, [-80 + (i % 2) * 8, -290 + i * 52, -68, -276 + i * 52, -80 + (i % 2) * 8, -262 + i * 52], 2.2, '#8affc8'); K.line(g, [72 + (i % 2) * 6, -290 + i * 52, 82, -276 + i * 52, 72, -262 + i * 52], 2.2, '#8affc8'); }); } },
   lights: [{ every: 920, x: 293, y: 348, r: 200, c: 'green', i: 0.7, flicker: 0.3 }, { every: 1100, x: 700, y: 300, r: 260, c: 'teal', i: 0.5 }], wx: [['snow', 34, '210,255,240', 0.7, 0.15], ['snow', 12, '230,255,250', 1.2, 0.2]] });
 /* ================================================================ 32 — ice cave */
-S.add(32, { id: 'ice_cave', name: 'The Throat of Winter', blurb: 'Breathe out, and it breathes in', props: ['icicle_cluster', 'ice_statue', 'icicle_cluster', 'bone_pile'], amb: '#2a7a9c', dark: 0.24,
-  sky: function (g, W, H, r) { K.fillLin(g, W, 0, H, '#1d86b4', '#7fe4f4', '#c4faff'); K.halo(g, 520, 230, 380, '255,255,255', 0.75); each(60, function () { var x = r() * W, y = r() * H, a = r() * 6; K.poly(g, [x, y, x + Math.cos(a) * 120, y + Math.sin(a) * 90, x + Math.cos(a + 0.8) * 110, y + Math.sin(a + 0.8) * 80], r() < 0.5 ? 'rgba(255,255,255,0.09)' : 'rgba(0,90,150,0.08)'); }); },
+S.add(32, { id: 'ice_cave', name: 'The Throat of Winter', blurb: 'Breathe out, and it breathes in', props: ['icicle_cluster', 'ice_statue', 'icicle_cluster', 'bone_pile'], amb: '#24688a', dark: 0.34,
+  sky: function (g, W, H, r) { K.fillLin(g, W, 0, H, '#125a80', '#3f9ab8', '#6db4c6'); K.halo(g, 520, 230, 340, '225,250,255', 0.45); each(60, function () { var x = r() * W, y = r() * H, a = r() * 6; K.poly(g, [x, y, x + Math.cos(a) * 120, y + Math.sin(a) * 90, x + Math.cos(a + 0.8) * 110, y + Math.sin(a + 0.8) * 80], r() < 0.5 ? 'rgba(255,255,255,0.09)' : 'rgba(0,90,150,0.08)'); }); },
   far: { rim: '255,255,255', rimA: 0.5, fog: '190,248,255', fogA: 0.55, paint: function (g, W, r) { each(11, function (i) { iceColumn(g, i * W / 11 + r() * 60, 24 + r() * 34, r, 'rgba(70,180,220,0.85)', 'rgba(160,235,250,0.9)'); }); } },
   mid: { rim: '255,255,255', rimA: 0.55, fog: '150,236,250', fogA: 0.42, paint: function (g, W, r) { K.poly(g, ceil(W, r, 60, 70), '#2a8cba'); each(26, function () { var x = r() * W, h = 30 + r() * 110; K.poly(g, [x - 9 - h * 0.06, 40, x + 9 + h * 0.06, 40, x + 1, 60 + h], K.lin(g, 40, 60 + h, '#2f96c4', '#c8f8ff')); }); each(5, function (i) { iceColumn(g, i * W / 5 + 60 + r() * 120, 52 + r() * 34, r, 'rgba(26,130,186,0.92)', 'rgba(130,224,246,0.94)'); }); each(16, function () { shard(g, r() * W, 446, 20 + r() * 26, 34 + r() * 66, (r() - 0.5) * 0.7, '#d2faff', '#3aa0cc'); }); } },
   near: { rim: '255,255,255', rimA: 0.6, fog: '80,190,220', fogA: 0.3, paint: function (g, W, r) { K.poly(g, ceil(W, r, 22, 30), '#125a86'); each(30, function () { var x = r() * W, h = 24 + r() * 90; K.poly(g, [x - 8, 14, x + 8, 14, x + 1, 24 + h], K.lin(g, 10, 24 + h, '#125a86', '#9aeefc')); }); [240, 1240].forEach(function (x) { iceColumn(g, x, 70, r, 'rgba(14,92,142,0.95)', 'rgba(86,196,228,0.96)'); }); [700, 1660].forEach(function (x) { shard(g, x, 446, 44, 118, -0.12, '#c8f8ff', '#1f7fae'); shard(g, x + 36, 446, 34, 74, 0.26, '#c8f8ff', '#1f7fae'); shard(g, x - 34, 446, 28, 56, -0.42, '#c8f8ff', '#1f7fae'); }); } },
   floor: function (g, W, r) { iceFloor(g, W, r, '#d8fbff', '#5ab8d8', '#14587e', 'rgba(240,255,255,0.65)'); },
   land: { w: 700, h: 440, live: function (ctx, x, y, t) { K.glow(ctx, x, y - 190, 150, '230,255,255', 0.2 + 0.08 * Math.sin(t * 1.3)); }, paint: function (g, r) { // a frozen waterfall falling through a round opening
     K.halo(g, 0, -300, 260, '255,255,255', 0.8); K.poly(g, [-330, -446, -262, -404, -214, -412, -176, -372, -120, -384, -60, -362, 10, -376, 74, -360, 132, -386, 184, -374, 226, -414, 276, -402, 336, -446], '#1f7fb0'); K.poly(g, [-190, -446, -160, -404, -110, -412, -50, -392, 12, -404, 70, -390, 124, -412, 168, -402, 200, -446], '#f4ffff'); each(40, function (i) { var q = i / 39 - 0.5, x = q * 270, w = 9 + r() * 14, b = -r() * 30 * (1 - Math.abs(q)); K.poly(g, [x - w, -398 + Math.abs(q) * 40, x + w, -398 + Math.abs(q) * 40, x * 1.15 + w * 0.8, -30 + b, x * 1.15, 2, x * 1.15 - w * 0.8, -20 + b], K.lin(g, -340, 0, i % 2 ? 'rgba(236,255,255,0.95)' : 'rgba(150,226,246,0.95)', i % 3 ? '#4ab0da' : '#8ce0f4')); K.line(g, [x, -372, x * 1.1, -40 + b], 1.2, 'rgba(255,255,255,0.6)'); }); each(16, function (i) { shard(g, -230 + i * 31, 3, 30 + r() * 20, 40 + r() * 90 * (0.4 + Math.abs(i - 7.5) / 8), (i - 7.5) * 0.05, '#e6fdff', '#3aa0cc'); }); } },
-  lights: [{ every: 700, x: 350, y: 220, r: 300, c: 'ice', i: 0.7 }], wx: [['motes', 26, '255,255,255', 0.7]],
+  lights: [{ every: 700, x: 350, y: 220, r: 300, c: 'ice', i: 0.3 }], wx: [['motes', 26, '255,255,255', 0.7]],
   back: function (ctx, camX, t) { K.repeat(camX, 640, 120, 0.4, function (x, i) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; var a = 0.12 + 0.05 * Math.sin(t * 0.6 + i * 2), g = ctx.createLinearGradient(0, 0, 0, 440); g.addColorStop(0, 'rgba(255,255,255,' + a * 1.6 + ')'); g.addColorStop(1, 'rgba(255,255,255,0)'); K.poly(ctx, [x - 20, 0, x + 60, 0, x + 170, 440, x + 10, 440], g); ctx.restore(); }, 260); } });
 function ceil(W, r, y, a) { var p = [-6, -5], n = 26, ys = [], i; for (i = 0; i < n; i++) ys.push(y + (r() - 0.5) * a); for (i = 0; i <= n; i++) p.push(i * W / n, ys[i % n]); p.push(W + 6, -5); return p; }
 function iceColumn(g, x, w, r, dark, light) { var p = [], q = [], i, e = []; for (i = 0; i <= 10; i++) { var k = i / 10, v = 0.55 + 1.15 * Math.pow(Math.abs(k - 0.5) * 2, 2.2); e.push(v * (0.86 + r() * 0.28)); } for (i = 0; i <= 10; i++) p.push(x - w * e[i], i * 44.8 - 2); for (i = 10; i >= 0; i--) p.push(x + w * e[i] * 0.94, i * 44.8 - 2); K.poly(g, p, light); for (i = 0; i <= 10; i++) q.push(x + w * e[i] * 0.12, i * 44.8 - 2); for (i = 10; i >= 0; i--) q.push(x + w * e[i] * 0.94, i * 44.8 - 2); K.poly(g, q, dark); for (i = 0; i < 9; i++) { var yy = r() * 420, xx = x + (r() - 0.6) * w; K.line(g, [xx, yy, xx + (r() - 0.5) * 12, yy + 24, xx + (r() - 0.5) * 14, yy + 40 + r() * 60], 1 + r() * 1.6, 'rgba(255,255,255,0.45)'); } K.line(g, [x - w * 0.34, 60, x - w * 0.26, 230, x - w * 0.36, 400], w * 0.09, 'rgba(255,255,255,0.4)'); }
@@ -21433,7 +21433,7 @@ S.add(36, { id: 'observatory', name: 'The Last Observatory', blurb: 'They counte
 function dome(g, x, y, R, c, hi) { g.fillStyle = c; g.fillRect(x - R * 0.9, y - R * 0.8, R * 1.8, R * 0.9 + 40); g.beginPath(); g.arc(x, y - R * 0.8, R, PI, TAU); g.fill(); g.fillStyle = hi; g.fillRect(x - R * 1.04, y - R * 0.86, R * 2.08, R * 0.12); K.poly(g, [x + R * 0.1, y - R * 1.78, x + R * 0.36, y - R * 1.72, x + R * 0.42, y - R * 0.9, x + R * 0.1, y - R * 0.9], '#0a0830'); K.poly(g, [x + R * 0.15, y - R * 1.2, x + R * 0.95, y - R * 2, x + R * 1.03, y - R * 1.9, x + R * 0.28, y - R * 1.06], hi); each(3, function (i) { K.arch(g, x - R * 0.5 + i * R * 0.5, y - R * 0.1, R * 0.16, R * 0.4); g.fillStyle = '#ffd890'; g.fill(); }); }
 /* ================================================================ 37 — frozen harbour */
 S.add(37, { id: 'frozen_harbour', name: 'The Harbour That Stopped', blurb: 'The tide went out, then the sea forgot how to return', props: ['cage', 'gravestone', 'icicle_cluster', 'bone_pile'], amb: '#6e4a30', dark: 0.28,
-  sky: function (g, W, H, r) { K.fillLin(g, W, 0, H, '#54607c', '#c08a58', '#f8bc58', '#fff0b4'); K.halo(g, 300, 340, 360, '255,216,110', 0.9); K.blob(g, 300, 338, 46, 46, '#fffbe0'); K.clouds(g, W, 60, 250, r, 11, '255,200,120', 0.2, 1.5); K.clouds(g, W, 20, 140, r, 6, '90,84,110', 0.25, 1.5); },
+  sky: function (g, W, H, r) { K.fillLin(g, W, 0, H, '#48546e', '#a87648', '#d89c48', '#e2bf78'); K.halo(g, 300, 340, 330, '255,206,100', 0.6); K.blob(g, 300, 338, 46, 46, '#fffbe0'); K.clouds(g, W, 60, 250, r, 11, '255,200,120', 0.2, 1.5); K.clouds(g, W, 20, 140, r, 6, '90,84,110', 0.25, 1.5); },
   far: { rim: '255,232,160', rimA: 0.7, side: -1, fog: '255,206,120', fogA: 0.85, paint: function (g, W, r) { g.fillStyle = K.lin(g, 380, 446, '#ffe49c', '#c0a088'); g.fillRect(-5, 384, W + 10, 62); [180, 560, 930, 1300].forEach(function (x, i) { ship(g, x, 396, 0.52 + r() * 0.14, r, '#a8744a', (r() - 0.5) * 0.24, i % 2); }); each(18, function () { var x = r() * W; K.poly(g, [x - 22, 398, x - 6, 384 - r() * 12, x + 14, 388, x + 26, 398], '#ffe8b8'); }); } },
   mid: { rim: '255,226,150', rimA: 0.75, side: -1, fog: '226,150,80', fogA: 0.5, paint: function (g, W, r) { [330, 1160].forEach(function (x, i) { ship(g, x, 424, 1.05, r, '#5e3c30', i ? 0.13 : -0.15, i); }); each(20, function () { var x = r() * W, w = 26 + r() * 40; K.poly(g, [x - w, 446, x - w * 0.6, 420 - r() * 10, x + w * 0.1, 408 - r() * 16, x + w * 0.7, 424, x + w, 446], r() < 0.5 ? '#c8a088' : '#e8c8a0'); }); } },
   near: { rim: '255,220,150', rimA: 0.8, side: -1, fog: '130,76,50', fogA: 0.3, paint: function (g, W, r) { each(13, function (i) { var x = i * W / 13; K.poly(g, [x - 8, 446, x - 7, 376 + (i % 3) * 7, x + 7, 376 + (i % 3) * 7, x + 8, 446], '#2e1c1a'); K.poly(g, [x - 9, 380 + (i % 3) * 7, x - 6, 371 + (i % 3) * 7, x + 7, 371 + (i % 3) * 7, x + 9, 382 + (i % 3) * 7], '#fff0cc'); if (i % 3) K.line(g, [x, 388 + (i % 3) * 7, x + W / 26, 424, x + W / 13, 388 + ((i + 1) % 3) * 7], 2.4, '#3a2420'); }); [420, 1450].forEach(function (x) { K.line(g, [x, 442, x, 190], 9, '#2a1816'); K.line(g, [x, 200, x + 96, 178], 7, '#2a1816'); K.line(g, [x, 250, x + 60, 188], 4, '#2a1816'); K.line(g, [x + 90, 180, x + 90, 290], 1.6, '#2a1816'); K.poly(g, [x + 76, 290, x + 104, 290, x + 104, 316, x + 76, 316], '#3a2420'); each(5, function (i) { K.poly(g, [x + 14 + i * 16, 197 - i * 3, x + 21 + i * 16, 195 - i * 3, x + 18 + i * 16, 214 + r() * 14 - i * 3], '#fff0cc'); }); }); } },
@@ -21520,16 +21520,16 @@ S.add(44, { id: 'mirror_hall', name: 'The Gallery of Other Selves', blurb: 'One 
   lights: [{ every: 640, x: 200, y: 300, r: 260, c: 'white', i: 0.5 }, { every: 900, x: 560, y: 330, r: 220, c: 'frost', i: 0.5 }], wx: [['motes', 22, '235,245,255', 0.6]] });
 function mirror(g, x, y, w, h, k, c, r, broken) { K.arch(g, x, y, w * 1.18, h * 1.05); g.fillStyle = c; g.fill(); g.lineWidth = w * 0.035; g.strokeStyle = 'rgba(240,248,255,0.8)'; K.arch(g, x, y - h * 0.02, w * 1.08, h * 1.01); g.stroke(); K.blob(g, x, y - h * 1.04, w * 0.13, w * 0.13, c); K.arch(g, x, y - h * 0.04, w * 0.94, h * 0.95); g.fillStyle = K.lin(g, y - h, y, '#e2f0fc', '#8ca6c6', '#2e4266'); g.fill(); g.save(); g.clip(); for (var i = 1; i < 5; i++) { var q = Math.pow(0.72, i); g.lineWidth = w * 0.045 * q; g.strokeStyle = 'rgba(40,58,92,' + 0.5 * q + ')'; K.arch(g, x + w * 0.05 * i * (k % 2 ? 1 : -1), y - h * (0.04 + 0.08 * i * 0.6), w * 0.94 * q, h * 0.95 * q); g.stroke(); } K.poly(g, [x - w * 0.5, y - h * 0.2, x + w * 0.1, y - h, x + w * 0.24, y - h, x - w * 0.36, y - h * 0.1], 'rgba(255,255,255,0.22)'); if (broken) { var cx = x + w * 0.12, cy = y - h * 0.55; for (i = 0; i < 8; i++) { var a = i * 0.8 + k; K.line(g, [cx, cy, cx + Math.cos(a) * w * 0.25, cy + Math.sin(a) * w * 0.3 + 5, cx + Math.cos(a + 0.12) * w, cy + Math.sin(a + 0.12) * w], 1.5, 'rgba(26,38,66,0.85)'); } K.poly(g, [cx, cy, cx + w * 0.2, cy + w * 0.12, cx + w * 0.1, cy + w * 0.36], '#16203c'); } g.restore(); }
 /* ================================================================ 45 — the inverted city */
-S.add(45, { id: 'inverted_city', name: 'The City Below the Sky', blurb: 'Its people fell upward, one prayer at a time', props: ['gravestone', 'banner_stand', 'cage', 'candelabra'], amb: '#6a7a68', dark: 0.26,
-  sky: function (g, W, H, r) { K.fillLin(g, W, 0, H, '#1c3438', '#5a8078', '#c8d6a4', '#f6f2c8'); K.halo(g, 500, 440, 420, '255,252,210', 0.8); K.clouds(g, W, 280, 440, r, 14, '255,255,230', 0.3, 1.6); },
+S.add(45, { id: 'inverted_city', name: 'The City Below the Sky', blurb: 'Its people fell upward, one prayer at a time', props: ['gravestone', 'banner_stand', 'cage', 'candelabra'], amb: '#56665a', dark: 0.36,
+  sky: function (g, W, H, r) { K.fillLin(g, W, 0, H, '#182e33', '#43665f', '#86a083', '#b3b78e'); K.halo(g, 500, 440, 420, '240,232,180', 0.34); K.clouds(g, W, 280, 440, r, 14, '255,255,230', 0.3, 1.6); },
   far: { par: 0.1, rim: '250,250,200', rimA: 0.5, paint: function (g, W, r) { g.save(); g.translate(0, 330); g.scale(1, -1); each(32, function (i) { spire(g, i * W / 32 + r() * 22, 330, 24 + r() * 26, 90 + r() * 130, '#5a7c74', '#fff4b0', r); }); g.restore(); } },
   mid: { rim: '240,246,190', rimA: 0.6, paint: function (g, W, r) { g.save(); g.scale(1, -1); g.fillStyle = '#24403e'; each(15, function (i) { spire(g, i * W / 15 + r() * 40, 4, 46 + r() * 34, 80 + r() * 130, '#24403e', '#ffe88a', r, true); }); each(4, function (i) { K.tree(g, i * W / 4 + 200, -30, 90, r, '#1a302e', 'dead'); }); g.restore(); each(5, function (i) { var x = i * W / 5 + 70, y = 170 + r() * 60; K.line(g, [x, 90, x, y], 1.4, '#24403e'); K.poly(g, [x - 9, y, x + 9, y, x + 6, y + 20, x - 6, y + 20], '#24403e'); K.halo(g, x, y + 11, 40, '255,230,130', 0.6); K.blob(g, x, y + 11, 3.4, 5, '#fff6c0'); }); } },
-  near: { rim: '250,250,210', rimA: 0.6, fog: '190,200,160', fogA: 0.35, paint: function (g, W, r) { each(6, function (i) { var x = i * W / 6 + 90, h = [66, 116, 44, 92, 130, 54][i]; K.poly(g, [x - 14, 446, x - 12, 446 - h, x - 3, 440 - h, x + 5, 448 - h, x + 12, 442 - h, x + 15, 446], '#3a5450'); K.poly(g, [x - 21, 446, x - 18, 430, x + 18, 430, x + 21, 446], '#4c6a62'); }); // an upside-down stair hanging into view
+  near: { rim: '250,250,210', rimA: 0.6, fog: '140,156,124', fogA: 0.35, paint: function (g, W, r) { each(6, function (i) { var x = i * W / 6 + 90, h = [66, 116, 44, 92, 130, 54][i]; K.poly(g, [x - 14, 446, x - 12, 446 - h, x - 3, 440 - h, x + 5, 448 - h, x + 12, 442 - h, x + 15, 446], '#3a5450'); K.poly(g, [x - 21, 446, x - 18, 430, x + 18, 430, x + 21, 446], '#4c6a62'); }); // an upside-down stair hanging into view
     [420, 1340].forEach(function (x) { each(11, function (i) { K.poly(g, [x + i * 19, -4, x + i * 19, 12 + i * 11, x + 21 + i * 19, 12 + i * 11, x + 21 + i * 19, -4], '#142a2a'); }); K.line(g, [x + 6, 40, x + 206, 156], 3, '#142a2a'); }); } },
-  floor: function (g, W, r) { K.ground(g, W, r, 'slab', ['#e4e6b8', '#8a9a80', '#2c423e', '#2a3e3a']); each(20, function () { K.blob(g, r() * W, 10 + r() * 60, 20 + r() * 40, 2 + r() * 3, 'rgba(60,96,80,0.25)'); }); },
+  floor: function (g, W, r) { K.ground(g, W, r, 'slab', ['#b9bd94', '#76876f', '#2c423e', '#2a3e3a']); each(20, function () { K.blob(g, r() * W, 10 + r() * 60, 20 + r() * 40, 2 + r() * 3, 'rgba(60,96,80,0.25)'); }); },
   back: function (ctx, camX, t) { K.repeat(camX, 210, 0, 0.45, function (x, i) { var q = (t * 0.045 + K.h1(i)) % 1, y = 430 - q * 330; ctx.save(); ctx.globalAlpha = Math.sin(q * PI) * 0.75; ctx.translate(x + Math.sin(t * 0.5 + i) * 14, y); ctx.rotate(t * 0.25 + i * 2); var s = 5 + K.h1(i + 2) * 8; ctx.fillStyle = '#3a5a54'; if (i % 3) ctx.fillRect(-s, -s * 0.6, s * 2, s * 1.2); else { ctx.beginPath(); ctx.moveTo(-s, s); ctx.lineTo(0, -s); ctx.lineTo(s, s); ctx.fill(); } ctx.restore(); }); },
-  land: { w: 740, h: 440, live: function (ctx, x, y, t) { var a = 0.2 + 0.06 * Math.sin(t * 0.8), g = ctx.createLinearGradient(0, y - 210, 0, y); g.addColorStop(0, 'rgba(255,250,200,' + a + ')'); g.addColorStop(1, 'rgba(255,250,200,' + a * 1.9 + ')'); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.3; for (var k = 1; k < 5; k++) K.poly(ctx, [x - 4 * k, y - 205, x + 4 * k, y - 205, x + 27 * k, y - 38, x - 27 * k, y - 38], g); ctx.restore(); }, paint: function (g, r) { g.save(); g.translate(0, -440); g.scale(1, -1); [[-250, 58, 110], [-160, 72, 150], [160, 72, 146], [250, 58, 100]].forEach(function (q) { spire(g, q[0], 4, q[1], q[2], '#1c3634', '#ffe88a', r, true); }); K.poly(g, [-104, 4, -96, -96, -56, -120, 56, -120, 96, -96, 104, 4], '#142a2a'); K.poly(g, [-60, -118, -30, -160, 0, -226, 30, -160, 60, -118], '#142a2a'); [-70, -35, 35, 70].forEach(function (x) { K.arch(g, x, -20, 17, 58); g.fillStyle = '#ffe88a'; g.fill(); }); g.beginPath(); g.arc(0, -84, 25, 0, TAU); g.fillStyle = '#fff2ac'; g.fill(); each(8, function (i) { var a = i * PI / 4; K.line(g, [0, -84, Math.cos(a) * 25, -84 + Math.sin(a) * 25], 2, '#142a2a'); }); g.restore(); K.poly(g, [-150, 3, -124, -20, -92, -20, -84, -36, 84, -36, 92, -20, 124, -20, 150, 3], '#5e7c70'); K.poly(g, [-84, -36, 84, -36, 78, -42, -78, -42], '#d8dcae'); } },
-  lights: [{ every: 720, x: 300, y: 250, r: 280, c: 'candle', i: 0.5 }], wx: [['dust', 22, '80,110,96', 1.6], ['motes', 18, '255,252,200', 1.3]] });
+  land: { w: 740, h: 440, live: function (ctx, x, y, t) { var a = 0.13 + 0.04 * Math.sin(t * 0.8), g = ctx.createLinearGradient(0, y - 210, 0, y); g.addColorStop(0, 'rgba(255,250,200,' + a + ')'); g.addColorStop(1, 'rgba(255,250,200,' + a * 1.9 + ')'); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.3; for (var k = 1; k < 5; k++) K.poly(ctx, [x - 4 * k, y - 205, x + 4 * k, y - 205, x + 27 * k, y - 38, x - 27 * k, y - 38], g); ctx.restore(); }, paint: function (g, r) { g.save(); g.translate(0, -440); g.scale(1, -1); [[-250, 58, 110], [-160, 72, 150], [160, 72, 146], [250, 58, 100]].forEach(function (q) { spire(g, q[0], 4, q[1], q[2], '#1c3634', '#ffe88a', r, true); }); K.poly(g, [-104, 4, -96, -96, -56, -120, 56, -120, 96, -96, 104, 4], '#142a2a'); K.poly(g, [-60, -118, -30, -160, 0, -226, 30, -160, 60, -118], '#142a2a'); [-70, -35, 35, 70].forEach(function (x) { K.arch(g, x, -20, 17, 58); g.fillStyle = '#ffe88a'; g.fill(); }); g.beginPath(); g.arc(0, -84, 25, 0, TAU); g.fillStyle = '#fff2ac'; g.fill(); each(8, function (i) { var a = i * PI / 4; K.line(g, [0, -84, Math.cos(a) * 25, -84 + Math.sin(a) * 25], 2, '#142a2a'); }); g.restore(); K.poly(g, [-150, 3, -124, -20, -92, -20, -84, -36, 84, -36, 92, -20, 124, -20, 150, 3], '#5e7c70'); K.poly(g, [-84, -36, 84, -36, 78, -42, -78, -42], '#d8dcae'); } },
+  lights: [{ every: 720, x: 300, y: 250, r: 280, c: 'candle', i: 0.28 }], wx: [['dust', 22, '80,110,96', 1.6], ['motes', 18, '255,252,200', 1.3]] });
 /* ================================================================ 46 — clockwork abyss */
 S.add(46, { id: 'clockwork', name: 'The Engine of Last Hours', blurb: 'Every tooth of it was somebody’s tomorrow', props: ['cage', 'spike_rack', 'candelabra', 'cage'], amb: '#1c3a28', dark: 0.38,
   sky: function (g, W, H, r) { K.fillLin(g, W, 0, H, '#04140e', '#0e3c2a', '#2a7a4c'); K.halo(g, 520, 240, 340, '120,255,150', 0.35); each(5, function (i) { gear(g, 90 + i * 215, 70 + (i % 2) * 260, 96 + (i % 3) * 24, 22, i, '#0c2c20', '#12402c'); }); },
@@ -21558,7 +21558,7 @@ function ribs(g, x, w, y0, t, c, bone, r) { g.lineWidth = t * 1.6; g.strokeStyle
 /* ================================================================ 48 — the pale void */
 var INK = '#15131a';
 S.add(48, { id: 'pale_void', name: 'The Page Before the Word', blurb: 'Nothing has been written here yet but you', props: ['gravestone', 'cage', 'spike_rack'], sparse: 3, amb: '#b8b4b0', dark: 0.2,
-  sky: function (g, W, H, r) { K.fillLin(g, W, 0, H, '#f6f4ef', '#fbfaf7', '#ecebe8'); each(7, function () { var x = r() * W, y = r() * 300; for (var i = 0; i < 10; i++) K.blob(g, x + (r() - 0.5) * 160, y + (r() - 0.5) * 60, 20 + r() * 60, 10 + r() * 26, 'rgba(90,90,104,0.03)'); }); g.lineWidth = 11; g.strokeStyle = 'rgba(26,24,32,0.85)'; g.beginPath(); g.arc(690, 150, 74, 0.5, 6.1); g.stroke(); g.lineWidth = 4; g.beginPath(); g.arc(692, 151, 82, 2.4, 5.2); g.stroke(); },
+  sky: function (g, W, H, r) { K.fillLin(g, W, 0, H, '#dcd9d3', '#dedcd7', '#c9c7c4'); each(7, function () { var x = r() * W, y = r() * 300; for (var i = 0; i < 10; i++) K.blob(g, x + (r() - 0.5) * 160, y + (r() - 0.5) * 60, 20 + r() * 60, 10 + r() * 26, 'rgba(90,90,104,0.03)'); }); g.lineWidth = 11; g.strokeStyle = 'rgba(26,24,32,0.85)'; g.beginPath(); g.arc(690, 150, 74, 0.5, 6.1); g.stroke(); g.lineWidth = 4; g.beginPath(); g.arc(692, 151, 82, 2.4, 5.2); g.stroke(); },
   far: { fog: '244,243,240', fogA: 0.55, grain: 0.15, paint: function (g, W, r) { each(6, function (i) { inkHill(g, i * W / 6 + r() * 60, 446, 130 + r() * 70, 110 + r() * 130, r, 'rgba(120,120,134,0.5)'); }); } },
   mid: { fog: '240,239,236', fogA: 0.35, grain: 0.2, paint: function (g, W, r) { [150, 720, 1260].forEach(function (x, i) { K.tree(g, x, 440, 250 + i * 26, r, '#4c4a56', 'dead'); }); each(4, function (i) { var x = i * W / 4 + 330; K.poly(g, [x - 6, 440, x - 5, 250, x + 5, 250, x + 6, 440], '#5a5864'); K.poly(g, [x + 38, 440, x + 39, 250, x + 48, 250, x + 50, 440], '#5a5864'); K.line(g, [x - 24, 250, x + 22, 242, x + 68, 252], 9, '#5a5864'); K.line(g, [x - 12, 276, x + 56, 276], 5, '#5a5864'); }); } },
   near: { grain: 0.15, paint: function (g, W, r) { each(90, function () { var x = r() * W, l = 10 + r() * 34, b = (r() - 0.4) * 26; K.line(g, [x, 444, x + b * 0.3, 440 - l * 0.6, x + b, 440 - l], 0.8 + r() * 1.4, INK); }); K.tree(g, 380, 444, 330, r, INK, 'willow'); [1090, 1560].forEach(function (x, i) { K.line(g, [x, 444, x + 4, 250], 6, INK); K.line(g, [x - 38, 290, x + 42, 284], 5, INK); K.poly(g, [x - 32, 292, x - 38, 350 + r() * 10, x - 24, 336, x - 14, 368, x - 4, 338, x + 12, 372, x + 20, 336, x + 36, 354, x + 34, 288], INK); K.blob(g, x + 3, 262, 13, 15, INK); }); } },
@@ -21648,7 +21648,7 @@ function throne(g, r) {
      k.rng(seed), k.lerp, k.clamp, k.ease (smoothstep), k.sin
    p = pose, all smooth, so nothing pops between states:
      p.t time   p.br breath -1..1   p.walk 0..1   p.ph stride phase (radians, grows with distance)   p.wind 0..1 wind-up before a blow
-     p.hit 0..1 the blow itself (fast to 1, slow back)   p.roar p.cast p.charge p.hurt 0..1   p.dead 0..1 collapse   p.hp 1..0   p.rage 0/1 below half */
+     p.hit 0..1 the blow itself (fast to 1, slow back)   p.roar p.cast p.charge p.hurt p.stun 0..1 (react() already poses hurt and stun)   p.dead 0..1 collapse   p.hp 1..0   p.rage 0/1 below half */
 (function () {
 'use strict';
 var A = window.ART; if (!A) return;
@@ -21745,42 +21745,69 @@ var GC = {};
 function glowC(c, solid) { var id = c + (solid ? 's' : ''), s = GC[id]; if (s) return s; s = mk(64, 64); var g = s.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(' + c + ',' + (solid ? 0.85 : 1) + ')'); gr.addColorStop(solid ? 0.55 : 0.22, 'rgba(' + c + ',' + (solid ? 0.5 : 0.5) + ')'); if (!solid) gr.addColorStop(0.5, 'rgba(' + c + ',0.15)'); gr.addColorStop(1, 'rgba(' + c + ',0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return GC[id] = s; }
 
 /* ---------------- pose: one set of smooth numbers per live boss ---------------- */
-var NAMES = ['walk', 'wind', 'roar', 'cast', 'charge', 'hurt'], RATE = { walk: 6, wind: 5.5, roar: 9, cast: 8, charge: 10, hurt: 22 }, LIVE = null;
+var NAMES = ['walk', 'wind', 'roar', 'cast', 'charge', 'hurt'], RATE = { walk: 6, wind: 5.5, roar: 9, cast: 8, charge: 10, hurt: 30 }, LIVE = null;
 function now() { return performance.now() / 1000; }
-function target(st, el) {
+var BLOW = null;   // the last real blow, told by game.js bossFlinch: { t, w 0..1, dir 1 from the front | -1 from behind }
+function target(st, el, fa) {
   var q = { walk: 0, wind: 0, roar: 0, cast: 0, charge: 0, hurt: 0 };
-  if (st === 'walk') q.walk = 1; else if (st === 'windup') q.wind = 1; else if (st === 'roar') q.roar = 1; else if (st === 'cast') q.cast = 1; else if (st === 'charge') { q.charge = 1; q.walk = 1; } else if (st === 'hurt') q.hurt = Math.exp(-el * 5);
+  if (st === 'walk') q.walk = 1; else if (st === 'windup') q.wind = 1; else if (st === 'roar') q.roar = 1; else if (st === 'cast') q.cast = 1; else if (st === 'charge') { q.charge = 1; q.walk = 1; } else if (st === 'hurt') q.hurt = Math.exp(-Math.max(0, el - 0.05) * 6) * (fa == null ? 1 : fa);
   return q;
 }
 function hitOf(el) { return el < 0.13 ? Math.pow(el / 0.13, 2) : 1 - ease((el - 0.3) / 0.45); }
 function pose(L, x, st, t, hp) {
   var tn = now(), fix = A.CREATURE_ELAPSED, p, i, n;
   if (fix != null) {   // codex, tests: a still of that moment
-    p = { x: x, ph: st === 'walk' || st === 'charge' ? fix * 6 : 0, hit: st === 'slam' ? hitOf(fix) : 0, dead: st === 'dead' ? clamp(fix / (L.fall || 0.95), 0, 1) : 0 }; var T = target(st, fix); for (i = 0; i < 6; i++) p[NAMES[i]] = T[NAMES[i]] * ease(fix / 0.25);
+    p = { x: x, stun: st === 'stun' ? ease(fix / 0.25) : 0, ph: st === 'walk' || st === 'charge' ? fix * 6 : 0, hit: st === 'slam' ? hitOf(fix) : 0, dead: st === 'dead' ? clamp(fix / (L.fall || 0.95), 0, 1) : 0 }; var T = target(st, fix); for (i = 0; i < 6; i++) p[NAMES[i]] = T[NAMES[i]] * ease(fix / (NAMES[i] === 'hurt' ? 0.06 : 0.25));
   } else {
-    p = LIVE; if (!p || p.look !== L.id || tn - p.seen > 0.6) p = LIVE = { look: L.id, x: x, ph: 0, walk: 0, wind: 0, roar: 0, cast: 0, charge: 0, hurt: 0, hit: 0, dead: 0, st: st, t0: tn, seen: tn };
-    var dt = Math.min(0.05, tn - p.seen); p.seen = tn; if (p.st !== st) { p.st = st; p.t0 = tn; }
-    var el = tn - p.t0, G = target(st, el), dx = Math.abs(x - p.x); p.x = x; if (dx < 60) p.ph += dx * 0.052;
+    p = LIVE; if (!p || p.look !== L.id || tn - p.seen > 0.6) p = LIVE = { look: L.id, x: x, ph: 0, walk: 0, wind: 0, roar: 0, cast: 0, charge: 0, hurt: 0, stun: 0, tired: 0, fa: 0, fd: 1, hit: 0, dead: 0, st: st, t0: tn, seen: tn };
+    var dt = Math.min(0.05, tn - p.seen); p.seen = tn; if (p.st !== st) { if (st === 'hurt') { var bl = BLOW && tn - BLOW.t < 0.25 ? BLOW : null; p.fa = bl ? bl.w * (1 - 0.7 * p.tired) : 0; p.fd = bl ? bl.dir : 1; if (bl) p.tired = 1; } p.st = st; p.t0 = tn; }
+    p.tired = Math.max(0, p.tired - dt / 1.5);   // blow after blow it braces itself: no rattling
+    var el = tn - p.t0, G = target(st, el, p.fa), dx = Math.abs(x - p.x); p.x = x; if (dx < 60) p.ph += dx * 0.052;
     for (i = 0; i < 6; i++) { n = NAMES[i]; p[n] += (G[n] - p[n]) * (1 - Math.exp(-dt * (n === 'wind' && st === 'slam' ? 30 : RATE[n]))); }
+    p.stun += ((st === 'stun' ? 1 : 0) - p.stun) * (1 - Math.exp(-dt * 11));
     p.hit = st === 'slam' ? hitOf(el) : Math.max(0, p.hit - dt * 3); p.dead = st === 'dead' ? clamp(el / (L.fall || 0.95), 0, 1) : 0;
   }
   p.t = t; p.br = Math.sin(t * 1.7); p.hp = hp == null ? 1 : hp; p.rage = p.hp < 0.5 ? 1 : 0; return p;
 }
+/* run 31: how every guardian takes a blow. Flinch (hurt): feet planted, the body thrown back, arms and head flung up by borrowing a
+   part of the look's own wind-up and roar. Stun (after running into a wall): sagging, swaying, breathing hard, motes circling the
+   head, so the opening to strike can be seen. react() returns the pose the look paints; the live pose itself is not changed. */
+function react(g, L, p) {
+  var h = p.hurt * (1 - p.dead), fd = p.fd || 1, s = p.stun * (1 - p.dead), q, n; if (h < 0.02 && s < 0.02) return p;
+  var sw = Math.sin(p.t * 4.6) * 0.055 * s, tall = L.w > L.h * 1.25 ? 0.6 : 1;   // long low bodies slide back rather than tip
+  g.transform(1 + 0.03 * h + 0.03 * s, 0, (0.21 * h * tall * fd - 0.07 * s + sw), 1 - 0.06 * h - 0.07 * s - 0.012 * s * Math.sin(p.t * 6.5), (-5 * h - 10 * h * (1 - tall)) * fd, 0);
+  q = {}; for (n in p) q[n] = p[n];
+  q.wind = Math.max(p.wind, 0.42 * h * (1 - p.hit)); q.roar = Math.max(p.roar, 0.3 * h); q.hit = Math.max(p.hit, 0.1 * s); q.br = p.br * (1 - s) + s * Math.sin(p.t * 6.5) * 2.2;
+  return q;
+}
+function daze(L, p) {
+  var H = L.crown || { x: L.w * 0.1, y: -L.h * 0.9 }, i, c = L.glow || '255,200,120', r = clamp(L.w * 0.2, 30, 46);
+  for (i = 0; i < 5; i++) { var a = p.t * 4.2 + i * TAU / 5, f = 0.6 + 0.4 * Math.sin(a), x = H.x + 8 + Math.cos(a) * r, y = H.y + 4 + Math.sin(a) * r * 0.28; K.glow(x, y, 15 * f, c, 0.8 * p.stun * f); K.glow(x, y, 5.5 * f, '255,250,235', p.stun); }
+}
+function crownOf(L) {   // where the top of the head is (front half of the figure), measured once from a small still
+  var c = mk(120, 100), g = c.getContext('2d', { willReadFrequently: true }), e = A.CREATURE_ELAPSED, S = 0.3, d, x, y, n = 0, sx = 0;
+  g.setTransform(1, 0, 0, 1, 45, 98); A.CREATURE_ELAPSED = 1; try { draw(g, L, 0, 0, 1, 'idle', 1, 1, S); } catch (er) { } A.CREATURE_ELAPSED = e;
+  try { d = g.getImageData(0, 0, 120, 100).data; } catch (er) { return null; }
+  for (y = 0; y < 98; y++) { for (x = 42; x < 42 + L.w * 0.5 * S + 3; x++) if (d[(y * 120 + x) * 4 + 3] > 190) { n++; sx += x; } if (n > 3) return { x: (sx / n - 45) / S, y: (y - 98) / S }; }
+  return null;
+}
 function draw(ctx, L, x, y, facing, st, t, hp, sc) {
   var sg = K.g, sc0 = CUR, st0 = K.t; CUR = L; K.g = ctx; K.t = t; ctx.save(); ctx.translate(x, y); ctx.scale((facing < 0 ? -1 : 1) * sc, sc); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  try { var p = pose(L, x, st, t, hp); if (p.hurt > 0.02) ctx.translate(-7 * p.hurt, 0); L.draw(K, p); if (p.hurt > 0.45 && st === 'hurt') { /* the blow reads through the recoil, no red wash */ } }
+  try { var p = pose(L, x, st, t, hp); L.draw(K, react(ctx, L, p)); if (p.stun > 0.05 && !p.dead) daze(L, p); }
   finally { ctx.restore(); K.g = sg; CUR = sc0; K.t = st0; }
 }
 var drawBoss0 = A.drawBoss;
 A.drawBoss = function (ctx, x, y, facing, state, t, hpFrac, kind, variant) {
-  var L = variant && variant.look != null && LOOKS[variant.look]; if (!L) return drawBoss0.apply(this, arguments);
+  var L = variant && variant.look != null && LOOKS[variant.look]; if (!L) return drawBoss0.call(this, ctx, x, y, facing, state === 'stun' ? 'hurt' : state, t, hpFrac, kind, variant);
   draw(ctx, L, x, y, facing, state, t || 0, hpFrac, (variant.scale || 1) * (L.s || 1));
 };
 var pre = A.prebakeCreatures;
 window.BOSSKIT = {
   look: function (id, L) { L.id = String(id); LOOKS[L.id] = L; }, get: function (id) { return id == null ? null : LOOKS[id] || null; }, ids: function () { return Object.keys(LOOKS); }, draw: draw, stats: function () { return { parts: Object.keys(PARTS).length, px: PX }; },
   // bake one look ahead of its fight; other looks' parts are dropped (only one guardian lives in a level)
-  ready: function (id) { var L = LOOKS[id]; if (!L) return; for (var q in PARTS) if (q.indexOf(L.id + '|') !== 0) { PX -= PARTS[q].c.width * PARTS[q].c.height; delete PARTS[q]; } var c = mk(8, 8), g = c.getContext('2d'), e = A.CREATURE_ELAPSED; ['idle', 'walk', 'windup', 'slam', 'roar', 'cast', 'charge', 'dead'].forEach(function (s) { A.CREATURE_ELAPSED = 0.4; try { draw(g, L, 0, 0, 1, s, 1, 1, 1); } catch (er) { } }); A.CREATURE_ELAPSED = e; }
+  live: function () { return LIVE; },   // dev tools
+  flinch: function (w, dir) { BLOW = { t: now(), w: w, dir: dir < 0 ? -1 : 1 }; },   // a real blow landed (game.js bossFlinch)
+  ready: function (id) { var L = LOOKS[id]; if (!L) return; for (var q in PARTS) if (q.indexOf(L.id + '|') !== 0) { PX -= PARTS[q].c.width * PARTS[q].c.height; delete PARTS[q]; } var c = mk(8, 8), g = c.getContext('2d'), e = A.CREATURE_ELAPSED; ['idle', 'walk', 'windup', 'slam', 'roar', 'cast', 'charge', 'dead'].forEach(function (s) { A.CREATURE_ELAPSED = 0.4; try { draw(g, L, 0, 0, 1, s, 1, 1, 1); } catch (er) { } }); A.CREATURE_ELAPSED = e; if (L.crown === undefined) L.crown = crownOf(L); }
 };
 })();
 </script>
@@ -21789,8 +21816,7 @@ window.BOSSKIT = {
 (function () {
 'use strict';
 var KIT = window.BOSSKIT; if (!KIT) return;
-// every guardian here flinches the same way: feet planted, the body thrown back and squashed a little
-var B = { look: function (id, o) { var dr = o.draw; o.draw = function (k, p) { var h = p.hurt * (1 - p.dead); if (h > 0.02) k.g.transform(1 + 0.03 * h, 0, 0.2 * h, 1 - 0.06 * h, 0, 0); dr(k, p); }; return KIT.look(id, o); } };
+var B = KIT;   // the flinch lives in bosskit.js react() since run 31
 var PI = Math.PI, sin = Math.sin, cos = Math.cos, max = Math.max;
 // body frame: rotate local points about (hx,hy)
 function frame(hx, hy, a) { var c = cos(a), s = sin(a); return function (x, y) { return [hx + x * c - y * s, hy + x * s + y * c]; }; }
@@ -22173,7 +22199,7 @@ B.look(12, { name: 'Myrrow', epithet: 'the Drinking Colossus', w: 235, h: 262, e
   } });
 
 /* 13 — THE FERRYMAN */
-B.look(13, { name: 'Oarlan', epithet: 'Ferryman of the Black Lake', w: 240, h: 255, enter: 'walk', fall: 0.95, glow: '150,220,255', rim: '150,205,255',
+B.look(13, { crown: { x: 14, y: -178 }, name: 'Oarlan', epithet: 'Ferryman of the Black Lake', w: 240, h: 255, enter: 'walk', fall: 0.95, glow: '150,220,255', rim: '150,205,255',
   lore: 'He was paid one coin to row until the far shore. There is no far shore.',
   draw: function (k, p) {
     var d = k.ease(p.dead), t = p.t, up = p.wind * (1 - p.hit), cr = p.hit, w = p.walk, A = 1 - d;
@@ -22781,7 +22807,7 @@ B.look(31, { name: 'Hjolmgar', epithet: 'Who Carries the Last Chapel', w: 250, h
   } });
 
 /* 32 — THE ICE MANTIS: you can see the last meal through her. */
-B.look(32, { name: 'Sisgrael', epithet: 'the Praying Winter', w: 230, h: 252, enter: 'drop', fall: 0.85, glow: '120,225,255', rim: '215,250,255', lore: 'The monks thought she had come to pray with them. She had come to the monks.',
+B.look(32, { name: 'Sisgrael', epithet: 'the Praying Winter', s: 1.24, w: 230, h: 200, enter: 'drop', fall: 0.85, glow: '120,225,255', rim: '215,250,255', lore: 'The monks thought she had come to pray with them. She had come to the monks.',
   draw: function (k, p) {
     var t = p.t, d = k.ease(p.dead), up = p.wind * (1 - p.hit), i, g = k.g;
     var y = -84 - p.br * 2 - 10 * up + 20 * p.hit - 8 * p.roar + 52 * d + 3 * sin(t * 2.2), L = -0.98 + 0.05 * sin(t * 1.1) - 0.2 * up + 0.5 * p.hit + 0.34 * p.charge - 0.14 * p.roar + 0.8 * d;
@@ -31598,10 +31624,10 @@ function bake(drawFn, s, def, flash) {
   }
   return c;
 }
-var NFR = { idle: 8, run: 10, attack: 10, hurt: 3, dead: 8, dodge: 6 };
+var NFR = { idle: 8, run: 12, attack: 16, hurt: 3, dead: 16, dodge: 8 };   // run 31: finer strikes, falls and strides
 var LOOP = { idle: 1, run: 1 };
 function makeCache(max) { return { m: new Map(), max: max }; }
-var WORLD = makeCache(96), UI = makeCache(48);
+var WORLD = makeCache(112), TWEEN = makeCache(10), UI = makeCache(48);
 var bakeBudget = 0, budgetT = -1;
 function cacheGet(C, key) { var v = C.m.get(key); if (v) { C.m.delete(key); C.m.set(key, v); } return v; }
 function cachePut(C, key, v) { C.m.set(key, v); while (C.m.size > C.max) { C.m.delete(C.m.keys().next().value); } }
@@ -31651,8 +31677,11 @@ function pose(id, state, k, variant, cl) {
   } else if (state === 'dead') { P.fall = ease(k); P.crouch = 6 * Math.min(1, k * 2); P.lean = -0.1; P.headT = -0.2; P.fN = [5, 0]; P.fF = [-6, 0]; }
   else if (state === 'attack') { P.fN = [7, 0]; P.fF = [-7, 0]; P.crouch = 1.5; P.atk = k; P.variant = variant; }
   P.hem += P.cl * 5;   // run 8 cloth spring: -1 trails behind, +1 swings ahead
-  var hy = -B.hip + P.bob + P.crouch;
-  P.hip = [0, hy];
+  P.dy = P.bob + P.crouch;
+  return skel(P, B);
+}
+function skel(P, B) {   // joints from the pose's numbers (run 31: shared by the clips and the in-between poses)
+  P.hip = [0, -B.hip + P.dy];
   P.chest = add(P.hip, rotp(0, -B.torso, P.lean));
   P.head = add(P.chest, rotp(1.2, -7.5, P.lean * 0.6 + P.headT));
   P.shN = add(P.chest, rotp(1.5, 2.5, P.lean)); P.shF = add(P.chest, rotp(-1.5, 2, P.lean));
@@ -31678,11 +31707,9 @@ function fallXform(g, P, piv) {
   g.translate(0, P.fall * 3);
 }
 
-/* ===================================================================== ART: Ashen Archer */
-function drawArcher(g, P, state, k) {
-  var B = BODY.archer, CLO = '#4b463f', CLOD = '#2a2622', LEA = '#5c3f27', LEAD = '#3a2716', BRZ = '#8f6d3a', WOOD = '#4d301b', GLV = '#2e2219', FL = '#d8662a';
-  g.save(); fallXform(g, P, -8);
-  // ---- bow + hand targets
+/* ===================================================================== ART: arms (run 31)
+   Where a clip puts its hands (hF far, hN near) and the angle a of the bow / spear / staff; the rigs paint from these. */
+function armsArcher(P, state) {
   var hF, hN, ba, drawK = 0, arrow = false, released = false;
   if (state === 'attack') {
     var t = P.atk;
@@ -31697,6 +31724,69 @@ function drawArcher(g, P, state, k) {
   else if (state === 'run') { hF = add(P.shF, [8 - P.armS * 3, 10]); ba = -PI / 2 + 0.9; hN = add(P.shN, [P.armS * 7, 13]); }
   else { hF = add(P.shF, [6, 13 + P.armS * 0.4]); ba = -PI / 2 + 0.6; hN = add(P.shN, [2 + P.armS * 0.5, 14]); }
   if (state === 'dead') { hF = add(P.shF, [-4, 12]); hN = add(P.shN, [8, 6]); ba = 0.3; }
+  return { hF: hF, hN: hN, a: ba, drawK: drawK, arrow: arrow, released: released };
+}
+function armsWarden(P, state, variant) {
+  var hF, hN, sa;
+  if (state === 'attack' && variant !== 'bash') {
+    var t = P.atk, w = ease(t / 0.35), th = t < 0.35 ? 0 : easeOut((t - 0.35) / 0.15), rc = t < 0.7 ? 0 : ease((t - 0.7) / 0.3);
+    hF = add(P.shF, [lerp(lerp(6, -6, w), 21, th) * (1 - rc) + 6 * rc, lerp(lerp(12, 7, w), 3, th) * (1 - rc) + 12 * rc]);
+    sa = lerp(lerp(-PI / 2 + 0.4, -0.18, w), 0.02, th) * (1 - rc) + (-PI / 2 + 0.4) * rc;
+    hN = add(P.shN, [8 - 2 * th, 12]);
+  } else if (state === 'attack') {
+    var tb = P.atk, wb = ease(tb / 0.35), bb = tb < 0.35 ? 0 : easeOut((tb - 0.35) / 0.18), rb = tb < 0.72 ? 0 : ease((tb - 0.72) / 0.28);
+    hN = add(P.shN, [lerp(lerp(8, 3, wb), 19, bb) * (1 - rb) + 8 * rb, lerp(12, 7, wb) * (1 - rb) + 12 * rb]);
+    hF = add(P.shF, [lerp(6, 0, wb), 12]); sa = -PI / 2 + 0.4 - 0.3 * wb * (1 - rb);
+  } else if (state === 'run') { hF = add(P.shF, [7 - P.armS * 2, 11]); sa = -PI / 2 + 0.75; hN = add(P.shN, [9 + P.armS * 2, 11]); }
+  else if (state === 'dodge') { hF = add(P.shF, [2, 10]); sa = -PI / 2 + 0.25; hN = add(P.shN, [12, 6]); }
+  else if (state === 'hurt') { hF = add(P.shF, [3, 12]); sa = -PI / 2 + 0.1; hN = add(P.shN, [6, 9]); }
+  else if (state === 'dead') { hF = add(P.shF, [-2, 12]); sa = 0.5; hN = add(P.shN, [9, 8]); }
+  else { hF = add(P.shF, [6, 12 + P.armS * 0.3]); sa = -PI / 2 + 0.32; hN = add(P.shN, [9, 12 + P.armS * 0.4]); }
+  return { hF: hF, hN: hN, a: sa, sh: state === 'attack' && variant === 'bash' ? -0.08 : 0.06 + P.lean * 0.5 };
+}
+function armsSeer(P, state, k, variant) {
+  var heap = state === 'dead' ? ease(k) : 0;
+  var hF, hN, sa;
+  if (state === 'attack' && variant === 'curse') {
+    var tc = P.atk, uc = ease(tc / 0.4), rc = tc < 0.75 ? 0 : ease((tc - 0.75) / 0.25);
+    hN = add(P.shN, [lerp(4, 9, uc) * (1 - rc) + 4 * rc, lerp(12, -13, uc) * (1 - rc) + 12 * rc]);
+    hF = add(P.shF, [lerp(6, 3, uc), lerp(10, -6, uc) * (1 - rc) + 10 * rc]); sa = -PI / 2 + lerp(0.12, -0.15, uc);
+  } else if (state === 'attack') {
+    var ta = P.atk, ua = ease(ta / 0.4), th = ta < 0.4 ? 0 : easeOut((ta - 0.4) / 0.18), ra = ta < 0.72 ? 0 : ease((ta - 0.72) / 0.28);
+    hN = add(P.shN, [lerp(lerp(3, -2, ua), 17, th) * (1 - ra) + 4 * ra, lerp(lerp(12, 4, ua), -1, th) * (1 - ra) + 12 * ra]);
+    hF = add(P.shF, [7 + 2 * th, 9]); sa = -PI / 2 + 0.12 + 0.18 * th * (1 - ra);
+  } else if (state === 'run') { hF = add(P.shF, [8, 9]); sa = -PI / 2 + 0.45; hN = add(P.shN, [-2 + P.armS * 3, 12]); }
+  else if (state === 'dodge') { hF = add(P.shF, [5, 7]); sa = -PI / 2 - 0.1; hN = add(P.shN, [8, 4]); }
+  else if (state === 'hurt') { hF = add(P.shF, [4, 10]); sa = -PI / 2 - 0.25; hN = add(P.shN, [-4, 6]); }
+  else if (state === 'dead') { hF = add(P.shF, [6 + 8 * heap, 10 + 8 * heap]); sa = -PI / 2 + heap * 1.4; hN = add(P.shN, [4, 12]); }
+  else { hF = add(P.shF, [7, 10 + P.armS * 0.5]); sa = -PI / 2 + 0.12; hN = add(P.shN, [3, 12 + P.armS * 0.5]); }
+  return { hF: hF, hN: hN, a: sa };
+}
+var ARMS = { archer: function (P, st) { return armsArcher(P, st); }, warden: function (P, st, k, v) { return armsWarden(P, st, v); }, seer: armsSeer };
+/* run 31: a change of state is ONE figure travelling from the pose on screen to the live target pose, not a jump cut.
+   whole(): a clip pose with its arms; mixP(): the pose in between. Hands are mixed relative to their shoulders. */
+var MIXN = ['lean', 'dy', 'bob', 'sway', 'headT', 'armS', 'hem', 'cl', 'fall', 'lift'];
+function whole(id, state, k, variant, cl) { var P = pose(id, state, k, variant, cl); P.lift = state === 'dead' ? 0 : -3 + P.bob * 0.6; P.arm = ARMS[id](P, state, k, variant); return P; }
+function mixP(id, A, Z, u, step) {
+  var B = BODY[id], P = {}, i, n; for (n in Z) P[n] = Z[n];
+  for (i = 0; i < MIXN.length; i++) { n = MIXN[i]; P[n] = lerp(A[n], Z[n], u); }
+  function ft(a, z, u0) {   // the feet step over one after the other instead of sliding
+    var q = ease((u - u0) / 0.62), d = Math.abs(z[0] - a[0]); return [lerp(a[0], z[0], q), lerp(a[1], z[1], q) - (step && d > 2.5 ? Math.sin(q * PI) * Math.min(4, d * 0.35) : 0)];
+  }
+  P.fN = ft(A.fN, Z.fN, 0); P.fF = ft(A.fF, Z.fF, 0.38);
+  skel(P, B);
+  var a = A.arm, z = Z.arm, r = {}; for (n in z) r[n] = z[n];
+  function hand(ha, sa, hz, sz, sh) { return [sh[0] + lerp(ha[0] - sa[0], hz[0] - sz[0], u), sh[1] + lerp(ha[1] - sa[1], hz[1] - sz[1], u)]; }
+  r.hF = hand(a.hF, A.shF, z.hF, Z.shF, P.shF); r.hN = hand(a.hN, A.shN, z.hN, Z.shN, P.shN); r.a = lerp(a.a, z.a, u);
+  if (z.sh != null) r.sh = lerp(a.sh, z.sh, u);
+  P.arm = r; return P;
+}
+
+/* ===================================================================== ART: Ashen Archer */
+function drawArcher(g, P, state, k) {
+  var B = BODY.archer, CLO = '#4b463f', CLOD = '#2a2622', LEA = '#5c3f27', LEAD = '#3a2716', BRZ = '#8f6d3a', WOOD = '#4d301b', GLV = '#2e2219', FL = '#d8662a';
+  g.save(); fallXform(g, P, -8);
+  var R = P.arm || armsArcher(P, state), hF = R.hF, hN = R.hN, ba = R.a, drawK = R.drawK, arrow = R.arrow, released = R.released;
   // ---- quiver (behind)
   g.save(); g.translate(P.chest[0] - 5, P.chest[1] + 3); g.rotate(0.5 + P.lean);
   g.beginPath(); g.rect(-2.8, -6, 5.6, 16); inkFill(g, LEAD, 0.9);
@@ -31784,21 +31874,7 @@ function drawArcher(g, P, state, k) {
 function drawWarden(g, P, state, k, variant) {
   var B = BODY.warden, IR = '#5d5f63', IRD = '#323438', TAB = '#2e3a33', BONE = '#c9bc9a', CH = '#4a4c50', SHW = '#3b2a1b', SHAFT = '#4a3420', BL = '#a9adb2';
   g.save(); fallXform(g, P, -9);
-  var hF, hN, sa, spG = 0.42; // spear grip fraction from butt
-  if (state === 'attack' && variant !== 'bash') {
-    var t = P.atk, w = ease(t / 0.35), th = t < 0.35 ? 0 : easeOut((t - 0.35) / 0.15), rc = t < 0.7 ? 0 : ease((t - 0.7) / 0.3);
-    hF = add(P.shF, [lerp(lerp(6, -6, w), 21, th) * (1 - rc) + 6 * rc, lerp(lerp(12, 7, w), 3, th) * (1 - rc) + 12 * rc]);
-    sa = lerp(lerp(-PI / 2 + 0.4, -0.18, w), 0.02, th) * (1 - rc) + (-PI / 2 + 0.4) * rc;
-    hN = add(P.shN, [8 - 2 * th, 12]);
-  } else if (state === 'attack') {
-    var tb = P.atk, wb = ease(tb / 0.35), bb = tb < 0.35 ? 0 : easeOut((tb - 0.35) / 0.18), rb = tb < 0.72 ? 0 : ease((tb - 0.72) / 0.28);
-    hN = add(P.shN, [lerp(lerp(8, 3, wb), 19, bb) * (1 - rb) + 8 * rb, lerp(12, 7, wb) * (1 - rb) + 12 * rb]);
-    hF = add(P.shF, [lerp(6, 0, wb), 12]); sa = -PI / 2 + 0.4 - 0.3 * wb * (1 - rb);
-  } else if (state === 'run') { hF = add(P.shF, [7 - P.armS * 2, 11]); sa = -PI / 2 + 0.75; hN = add(P.shN, [9 + P.armS * 2, 11]); }
-  else if (state === 'dodge') { hF = add(P.shF, [2, 10]); sa = -PI / 2 + 0.25; hN = add(P.shN, [12, 6]); }
-  else if (state === 'hurt') { hF = add(P.shF, [3, 12]); sa = -PI / 2 + 0.1; hN = add(P.shN, [6, 9]); }
-  else if (state === 'dead') { hF = add(P.shF, [-2, 12]); sa = 0.5; hN = add(P.shN, [9, 8]); }
-  else { hF = add(P.shF, [6, 12 + P.armS * 0.3]); sa = -PI / 2 + 0.32; hN = add(P.shN, [9, 12 + P.armS * 0.4]); }
+  var R = P.arm || armsWarden(P, state, variant), hF = R.hF, hN = R.hN, sa = R.a, spG = 0.42;   // spear grip fraction from butt
   // ---- spear (behind body, far hand)
   var SL = 56, ca = Math.cos(sa), sn = Math.sin(sa);
   var butt = [hF[0] - ca * SL * spG, hF[1] - sn * SL * spG], top = [hF[0] + ca * SL * (1 - spG), hF[1] + sn * SL * (1 - spG)];
@@ -31865,7 +31941,7 @@ function drawWarden(g, P, state, k, variant) {
   // near arm + shield
   var eN = elbow(P.shN, hN, B, 1);
   limb(g, P.shN, eN, 3.3, 2.8, CH); limb(g, eN, hN, 2.9, 2.4, IR);
-  var shA = (state === 'attack' && variant === 'bash') ? -0.08 : 0.06 + P.lean * 0.5;
+  var shA = R.sh;
   g.save(); g.translate(hN[0] + 2.5, hN[1] - 3); g.rotate(shA);
   g.beginPath(); g.moveTo(-6.2, -11); g.quadraticCurveTo(0, -13.4, 6.2, -11); g.lineTo(6.4, 6); g.quadraticCurveTo(0, 15.5, -6.4, 6); g.closePath();
   g.fillStyle = hgrad(g, -6, 6, '#2a1d12', SHW, '#5a4430'); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke();
@@ -31887,30 +31963,17 @@ function drawWarden(g, P, state, k, variant) {
 /* ===================================================================== ART: Hollow Seer */
 function drawSeer(g, P, state, k, variant) {
   var B = BODY.seer, RB = '#2a2640', RBD = '#14121e', RBL = '#433d5e', TR = '#6d5c8e', BONEH = '#bdb4a0', STF = '#3a2c22', CRY = '#bfe6ff';
-  var lift = state === 'dead' ? 0 : -3 + P.bob * 0.6;
+  var lift = P.lift != null ? P.lift : state === 'dead' ? 0 : -3 + P.bob * 0.6;
   g.save(); g.translate(0, lift);
   var heap = state === 'dead' ? ease(k) : 0;
   if (heap) { g.translate(0, -lift); }
-  var hF, hN, sa;
-  if (state === 'attack' && variant === 'curse') {
-    var tc = P.atk, uc = ease(tc / 0.4), rc = tc < 0.75 ? 0 : ease((tc - 0.75) / 0.25);
-    hN = add(P.shN, [lerp(4, 9, uc) * (1 - rc) + 4 * rc, lerp(12, -13, uc) * (1 - rc) + 12 * rc]);
-    hF = add(P.shF, [lerp(6, 3, uc), lerp(10, -6, uc) * (1 - rc) + 10 * rc]); sa = -PI / 2 + lerp(0.12, -0.15, uc);
-  } else if (state === 'attack') {
-    var ta = P.atk, ua = ease(ta / 0.4), th = ta < 0.4 ? 0 : easeOut((ta - 0.4) / 0.18), ra = ta < 0.72 ? 0 : ease((ta - 0.72) / 0.28);
-    hN = add(P.shN, [lerp(lerp(3, -2, ua), 17, th) * (1 - ra) + 4 * ra, lerp(lerp(12, 4, ua), -1, th) * (1 - ra) + 12 * ra]);
-    hF = add(P.shF, [7 + 2 * th, 9]); sa = -PI / 2 + 0.12 + 0.18 * th * (1 - ra);
-  } else if (state === 'run') { hF = add(P.shF, [8, 9]); sa = -PI / 2 + 0.45; hN = add(P.shN, [-2 + P.armS * 3, 12]); }
-  else if (state === 'dodge') { hF = add(P.shF, [5, 7]); sa = -PI / 2 - 0.1; hN = add(P.shN, [8, 4]); }
-  else if (state === 'hurt') { hF = add(P.shF, [4, 10]); sa = -PI / 2 - 0.25; hN = add(P.shN, [-4, 6]); }
-  else if (state === 'dead') { hF = add(P.shF, [6 + 8 * heap, 10 + 8 * heap]); sa = -PI / 2 + heap * 1.4; hN = add(P.shN, [4, 12]); }
-  else { hF = add(P.shF, [7, 10 + P.armS * 0.5]); sa = -PI / 2 + 0.12; hN = add(P.shN, [3, 12 + P.armS * 0.5]); }
+  var R = P.arm || armsSeer(P, state, k, variant), hF = R.hF, hN = R.hN, sa = R.a;
   var c = P.chest, h = P.hip, hd = P.head;
-  if (heap) { var sq = 1 - heap * 0.78; g.translate(0, 0); g.scale(1, sq); }
+  if (heap) g.scale(1, 1 - heap * 0.78);
   // ---- staff (far hand)
   var SL = 60, ca = Math.cos(sa), sn = Math.sin(sa);
   var bot = [hF[0] - ca * 24, hF[1] - sn * 24], top = [hF[0] + ca * (SL - 24), hF[1] + sn * (SL - 24)];
-  if (!heap || heap < 0.99) {
+  {   // run 31: the staff stays on the floor beside the heap
     g.lineCap = 'round'; g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.moveTo(bot[0], bot[1]); g.quadraticCurveTo(lerp(bot[0], top[0], 0.5) + 1, lerp(bot[1], top[1], 0.5), top[0], top[1]); g.stroke();
     g.strokeStyle = STF; g.lineWidth = 1.8; g.stroke(); g.strokeStyle = 'rgba(200,170,140,0.2)'; g.lineWidth = 0.5; g.stroke();
     // antler crook cradling a frost shard
@@ -31924,7 +31987,7 @@ function drawSeer(g, P, state, k, variant) {
     g.fillStyle = shade(BONEH, -0.4); ell(g, hF[0], hF[1], 1.6, 1.8); g.fill();
   }
   // ---- robe
-  var hem = P.hem, hy = 2 + (state === 'dead' ? 0 : -lift);
+  var hem = P.hem, hy = 2 + (heap ? 0 : -lift);
   g.beginPath(); g.moveTo(c[0] - 6, c[1] + 1);
   g.quadraticCurveTo(h[0] - 9 + hem * 0.2, h[1] + 6, h[0] - 12 + hem, hy - 1);
   var n = 9;
@@ -31950,7 +32013,7 @@ function drawSeer(g, P, state, k, variant) {
   g.restore();
   // ---- cowl (void face)
   if (heap) { g.restore(); g.save(); g.translate(0, 0); }
-  var hx = heap ? lerp(hd[0], 2, heap) : hd[0], hyy = heap ? lerp(hd[1] + lift, -6, heap) : hd[1];
+  var hx = heap ? lerp(hd[0], 2, heap) : hd[0], sq = 1 - heap * 0.78, hyy = heap ? c[1] * sq + (hd[1] - c[1]) * (1 - heap * 0.5) + 8 * heap : hd[1];   // run 31: the cowl sinks with the robe, no gap at the neck
   g.save(); g.translate(hx, hyy); g.rotate(P.lean * 0.5 + P.headT + heap * 0.9);
   g.beginPath(); g.moveTo(-7.5, 6.5); g.quadraticCurveTo(-9.5, -3, -5, -9); g.quadraticCurveTo(-3, -13.5, -1.5, -16.5);
   g.quadraticCurveTo(2.6, -12.5, 6, -8.5); g.quadraticCurveTo(8.6, -3, 7.6, 3); g.quadraticCurveTo(6.4, 7, 2, 7.6); g.closePath();
@@ -31966,8 +32029,9 @@ function drawSeer(g, P, state, k, variant) {
     g.fillStyle = 'rgba(214,240,255,' + (0.95 * (1 - heap)) + ')'; ell(g, 3.4, -2.4, 0.7, 0.42); g.fill(); ell(g, 5.4, -2.2, 0.55, 0.36); g.fill();
   }
   g.restore();
-  if (!heap) {
+  if (heap < 0.8) {
     // mantle over shoulders
+    if (heap) { var fy = function (q) { return [q[0], q[1] * sq]; }; c = fy(c); hd = [hx, hyy]; P = { shN: fy(P.shN) }; hN = fy(hN); }
     g.beginPath(); g.moveTo(c[0] - 7.4, c[1] + 6); g.quadraticCurveTo(c[0] - 6.5, c[1] - 2.5, hd[0] - 3, hd[1] + 5); g.lineTo(hd[0] + 5, hd[1] + 5.5);
     g.quadraticCurveTo(c[0] + 7.5, c[1] - 0.5, c[0] + 6.8, c[1] + 6.5);
     for (var m = 0; m < 5; m++) g.lineTo(c[0] + 6.8 - m * 3.5, c[1] + 6.5 + (m % 2 ? 2.8 : 0.4));
@@ -32313,8 +32377,32 @@ function drawBody(ctx, bi, t, rim) {
   }
   if ((state === 'idle' || state === 'run') && !C.hop && C.lean && Math.abs(C.lean) > 0.01) { ctx.translate(x, y); ctx.rotate(C.lean * 0.055); ctx.translate(-x, -y); }
   var clq = (state === 'idle' || state === 'run') && C.cl ? Math.round(C.cl * 2) / 2 : 0;
-  drawSprite(ctx, C.def.id, x, y, df, state, k, { variant: state === 'attack' ? C.variant : null, cl: clq });
+  var av = state === 'attack' ? C.variant : null, tp = twPose(bi, av, clq);
+  if (tp) { ctx.translate(x, y); if (df < 0) ctx.scale(-1, 1); ctx.drawImage(twFrame(ctx, bi, av, tp), -BOX.ox, -BOX.oy, BOX.w, BOX.h); }
+  else drawSprite(ctx, C.def.id, x, y, df, state, k, { variant: av, cl: clq });
   ctx.restore();
+}
+/* run 31: draw-only state tween. C.tw = { from, st, v, t0, dur, seq }; time is simT, so it freezes with the game and the rim pass
+   repaints the same frame. Each of its steps is baked once (TWEEN); a slow device takes half as many. */
+var TWN = { idle: 8, run: 6, attack: 5, hurt: 3, dodge: 3, dead: 5 }, twSeq = 0, twMs = 0;
+function twPose(bi, v, cl) {
+  var id = C.def.id, w = C.tw, Z = null;
+  if (!w || w.id !== id) { C.tw = w = { id: id, st: bi.state, v: v, from: null, t0: 0, dur: 0, seq: 0, last: null }; }
+  if (w.st !== bi.state || w.v !== v) {
+    w.from = w.last && simT - w.seen < 0.12 ? (w.last.P || whole(id, w.last.st, w.last.k, w.last.v, w.last.cl)) : null;
+    w.st = bi.state; w.v = v; w.t0 = simT - 1 / 120; w.dur = (TWN[bi.state] || 5) / 60; w.seq = ++twSeq;
+  }
+  var u = w.from ? (simT - w.t0) / w.dur : 1;
+  if (u >= 1) w.from = null; else { var n = Math.max(2, Math.round(w.dur * (twMs > 5 ? 30 : 60))), i = clamp(Math.floor(u * n), 0, n - 1); u = ease((i + 1) / (n + 1)); w.i = i; }
+  w.seen = simT; var F = LOOP[bi.state] ? 1 : 0, N = NFR[bi.state] || 8;
+  if (w.from) Z = mixP(id, w.from, whole(id, bi.state, bi.k, v, cl), u, F || bi.state === 'attack');
+  w.last = { P: Z, st: bi.state, k: F ? frameIdx(bi.state, bi.k) / N : N > 1 ? frameIdx(bi.state, bi.k) / (N - 1) : 0, v: v, cl: cl };
+  return Z;
+}
+function twFrame(ctx, bi, v, P) {
+  var s = worldScale(ctx), key = C.tw.seq + '|' + C.tw.i + '|' + s, f = cacheGet(TWEEN, key); if (f) return f;
+  var t0 = performance.now(), id = C.def.id; f = bake(function (g) { RIG[id](g, P, bi.state, bi.k, v); }, s, DEFS[id], bi.state === 'hurt');
+  twMs += (performance.now() - t0 - twMs) * 0.2; cachePut(TWEEN, key, f); return f;
 }
 function rimBody() {   // {x,y,hw,h,draw(g)} for RIM.entity, or null
   if (!C || C.state === 'dead') return null;
@@ -41973,6 +42061,7 @@ window.STORY = {
   function bossFlinch(b, dmg) {
     if (SIM) return;
     var w = clamp(0.35 + hitWeight(dmg, b.maxHp) * 2, 0.35, 1);
+    if (window.BOSSKIT) BOSSKIT.flinch(w, player && (player.x - b.x) * (b.facing || 1) < 0 ? -1 : 1);
     if (b.recT > 0.05 && w <= b.recW + 0.15) return;
     b.recT = 0.18; b.recW = w; b.recDir = player && b.x < player.x ? -1 : 1;
   }
@@ -43370,7 +43459,7 @@ window.STORY = {
     var b = boss, kind = b.kind;
     if (b.state === 'dormant' && !bossTriggered) { A.drawBoss(ctx, b.x, b.y, b.facing, 'idle', t * 0.2, 1, kind, b.variant || undefined); return; }
     var map = { intro: b.st < 0.6 ? 'idle' : 'roar', roar: 'roar', idle: 'idle', walk: 'walk', slam_wind: 'windup', slam: 'slam',
-      charge_wind: 'windup', charge: 'charge', stun: 'hurt', volley_wind: 'windup', volley: kind === 'bell_warden' ? 'roar' : 'cast', dead: 'dead',
+      charge_wind: 'windup', charge: 'charge', stun: 'stun', volley_wind: 'windup', volley: kind === 'bell_warden' ? 'roar' : 'cast', dead: 'dead',
       bolts_wind: 'cast', bolts: 'cast', summon_wind: 'cast', summon: 'cast', pounce_wind: 'windup', pounce: 'charge',
       teleport_wind: 'cast', vanish: 'cast', rain_wind: 'roar', rain: 'cast', nova_wind: 'windup', nova: 'cast', spikes_wind: 'cast', spikes: 'slam',
       leap_wind: 'windup', leap: 'charge', sweep_wind: 'windup', sweep: 'cast', orbit_wind: 'cast', orbit: 'cast' };
@@ -44693,6 +44782,8 @@ window.STORY = {
 > be lost again.
 
 ## Open notes
+- (run 31, 2026-12-30: no new owner notes; for the "movement animations" and "redesign the bosses" notes, all 50 guardians now react to
+  blows and show when they are stunned, and hirelings move as one figure.)
 - 2026-12-30 (live): Happy looked terrible in the cutscenes; repainted as an original archangel (run 30). The reference picture was another
   studio's character, so it was not copied.
 - 2026-12-30 (live): "The screen while playing is too cluttered", "lock some features behind level of character, such as things in
@@ -44949,11 +45040,25 @@ window.STORY = {
       New tool `python3 comp.py [level]` → shots/comp_strip.png (fake-clock filmstrip; prints vf + cloth per frame).
       Owner: is the companion cloth visible enough on the phone, or should it swing harder?
 
+## Run 31 (2026-12-30) — "movement animations" + "redesign the bosses" notes
+- [x] Guardians react (bosskit.js react / daze / crownOf, draw-only): flinch = shear about the feet + part of the look's own wind-up and roar;
+      amplitude from game.js bossFlinch via BOSSKIT.flinch(weight, dir), 70% weaker right after another one, none for quiet damage (burn,
+      poison). boss.state 'stun' is now drawn as 'stun' (p.stun 0..1), held to its end; older rigs still get 'hurt'. A look may set
+      crown: {x, y} when its weapon stands higher than its head (13 does). boss-a.js's own flinch wrapper is gone.
+- [x] Hirelings as one figure (companion.js armsArcher / armsWarden / armsSeer, whole, mixP, twPose, twFrame, TWN; draw-only). In-between frames
+      are baked once each (TWEEN, 10 kept), half as many when one takes over 5 ms. Strikes and falls have 16 frames, strides 12.
+      Check: `python3 run33.py` (~1 min; `film` = strips only; shots/r33_*.png).
+      Owner: is the stun easy to read on the phone, or should the lights be stronger?
+- [x] Washed-out settings (scenes-b.js 32, 37, 45, 48). Check: `python3 bright.py out.png [levels]` (mean + pure white of the fighting band).
+- [ ] Next: 8, 9, 23, 28, 33, 38, 49 are bright too but readable; ask the owner before dimming more.
+- [ ] run23.py cannot start its fights since the 50 levels (its level loop runs to 100 and cutscenes changed); adapt or retire it.
+
 ## Run 30 (2026-12-30) — owner live
 - [x] 50 levels: LEVELS.depth(n) = 2n (level 1 = 1) feeds difficulty, item level, runes, keys and art-env; saves flagged l50.
 - [x] SCENES.add(n, {...}) one place per level; BOSSKIT.look(n, {...}) one guardian per level; STORY (story.js, off under webdriver unless
       window.STORY_TEST). Check: `python3 run32.py`; HUD + locks: `python3 run31.py`. Test sims now use levels 1,10,20,30,40,50.
-- [ ] The `hurt` pose of several guardians is close to idle; 32 is small for a guardian. Older run11-run30 scripts not adapted to 50 levels.
+- [x] Guardians' `hurt` pose and the size of 32 (done run 31).
+- [ ] Older run11-run30 scripts not adapted to 50 levels.
 - [ ] Owner: frame rate of the new settings on the phone? Bosses 13 / 14 reach far with their weapons: fair?
 
 ## Run 29 (2026-12-30) — owner live
@@ -44978,7 +45083,7 @@ window.STORY = {
       Owner: do the brute's charge and the hounds' leaps read better on the phone?
 - [ ] Found, not changed: a frost hound that is already closer than 70 px never leaps, it just stands on the hero. Changing it alters
       difficulty: ask the owner first.
-- [ ] Next: hirelings' state changes as one figure too (companion.js).
+- [x] Hirelings' state changes as one figure too (companion.js, done run 31).
 
 ## Run 27 (2026-12-29) — "movement animations polished to perfection" note
 - [x] Pose tweens instead of cross-fades (art-heroes-a.js TW / tweenPose / tweenFrame / wholePose; art-heroes-b.js D.tw / tweenPose), draw-only.
@@ -45142,6 +45247,21 @@ window.STORY = {
 </script>
 <script type="text/plain" data-src="CHANGELOG.md">
 # Crypt of Ash — CHANGELOG
+
+## 2026-12-30 (run 31: guardians that feel the blow, hirelings that move as one)
+- Source restored from the published page with recover.py (byte-for-byte rebuild); baseline tests green before changes.
+- All 50 guardians now really take a blow: the body is thrown back with arms, head or claws flung up. Before, most of them shifted by
+  a few pixels. Heavy blows show more than light ones, blow after blow they brace themselves, and a hit from behind throws them forward.
+  Burning and poison no longer make them flinch at all.
+- A guardian that charges into the wall is now visibly stunned for as long as it lasts: it sags, sways and gasps, with lights circling
+  its head. That is your opening. Before, it stood there as if nothing had happened.
+- Sisgrael, the Praying Winter (level 32) is about a quarter larger. Her hit box is unchanged.
+- The three hirelings (Archer, Warden, Seer) move from one action into the next as one figure: setting off, stopping, striking,
+  staggering, dodging and falling. Before, they jumped from pose to pose in a single frame. Their strikes and falls are drawn finer too.
+- Fixed: when the Hollow Seer fell, its arm and shoulders vanished at once and its staff disappeared from the floor.
+- Fixed: The City Below the Sky (level 45) was so bright that heroes and foes vanished in white. It now has a dim, misty light; the
+  ice cave (32), the frozen harbour (37) and the pale page (48) are toned down as well.
+- Purely visual: attack timing, damage, hit areas, loot and balance are unchanged. New checks run33.py and bright.py (embedded).
 
 ## 2026-12-30 (run 30: fifty places, fifty guardians, one story)
 - The campaign is 50 levels (5 acts x 10) over the same difficulty range; each level gives twice the XP and 1.5x the gold. Old saves
@@ -46117,7 +46237,7 @@ def rep(m):
     if '</'+tag in body.lower(): sys.exit('ERROR: </%s inside %s'%(tag,name))
     return '<%s>/* %s%s */\n%s</%s>'%(tag,name,extra,body,tag)
 html=re.sub(r'\{\{(script|style):([\w.-]+?)( \(fallback\))?\}\}',rep,tpl)
-DOCS=['FEEDBACK.md','BACKLOG.md','CHANGELOG.md']+sorted(os.path.basename(p) for p in glob.glob(os.path.join(here,'V*.md')))+['build.py','recover.py','test.py','tour.py','tiers.py','balance.py','cloth.py','bossbench.py','profile.py','turn.py','comp.py','rad.py','pal.py','walk.py','run11.py','run12.py','run13.py','run14.py','run15.py','run16.py','run17.py','run18.py','run19.py','run20.py','run21.py','run22.py','run23.py','run24.py','run25.py','run26.py','run27.py','run28.py','run29.py','run30.py','run31.py','run32.py']
+DOCS=['FEEDBACK.md','BACKLOG.md','CHANGELOG.md']+sorted(os.path.basename(p) for p in glob.glob(os.path.join(here,'V*.md')))+['build.py','recover.py','test.py','tour.py','tiers.py','balance.py','cloth.py','bossbench.py','profile.py','turn.py','comp.py','rad.py','pal.py','walk.py','run11.py','run12.py','run13.py','run14.py','run15.py','run16.py','run17.py','run18.py','run19.py','run20.py','run21.py','run22.py','run23.py','run24.py','run25.py','run26.py','run27.py','run28.py','run29.py','run30.py','run31.py','run32.py','run33.py','bright.py']
 def docs():
     out=[]
     for n in DOCS:
@@ -48840,6 +48960,80 @@ with sync_playwright() as pw:
         ok(pg.evaluate("META._sheets().some(s=>s.type==='rewards')"), 'then the rewards'); c.close()
     b.close()
 print('PAGE ERRORS:', len(errs), errs[:6]); print('FAILED:', bad); sys.exit(1 if errs or bad else 0)
+</script>
+<script type="text/plain" data-src="run33.py">
+#!/usr/bin/env python3
+"""Run 31 check. (1) Hirelings move as ONE figure: each of the three is driven through stand > run > stand > strike > hurt > dodge > death with a
+ stub api; at every change of state the first frames must be in-between poses and the picture must not jump. (2) Guardians take blows:
+ a real hit flinches (weaker when hit again at once, mirrored from behind), damage over time does not, running into a wall staggers
+ the guardian for the whole stun. Filmstrips shots/r33_<hireling>.png.   usage: python3 run33.py [film] [page.html]"""
+import os, sys, io, base64
+from playwright.sync_api import sync_playwright
+from PIL import Image, ImageChops, ImageDraw
+here = os.path.dirname(os.path.abspath(__file__)); shots = os.path.join(here, 'shots'); os.makedirs(shots, exist_ok=True); bad = []; errs = []
+FILM = 'film' in sys.argv; page = next((a for a in sys.argv[1:] if a.endswith('.html')), os.path.join(here, 'mobile.html'))
+def ok(c, l, x=''):
+    print(('  ok  ' if c else '  FAIL ') + l, x)
+    if not c: bad.append(l)
+DRIVE = '''(id)=>{ META.addGold(900000); var l=COMPANION.list().filter(c=>c.id===id)[0]; if(l.dead)COMPANION.revive(id); if(!l.hired)COMPANION.hire(id); COMPANION.setActive(id);
+  var P={x:600,y:440,vx:0,facing:1,onGround:true,hp:100,maxHp:100,plat:null}, foes=[], api={player:P,enemies:()=>foes,boss:()=>null,isSim:()=>false,bounds:()=>({min:-9999,max:9999}),targetCenter:e=>({x:e.x,y:e.y-20}),enemiesInRange:()=>[],damage:()=>0,level:()=>({n:3})};
+  COMPANION.onLevelStart(api); var C=COMPANION._c(), out=[], t=5, dt=1/60; C.y=C.py=C.gy=P.y;
+  function go(n,f){ for(var i=0;i<n;i++){ if(f)f(i); COMPANION.update(api,dt); C.invT=0.0001; C.barT=0; C.hp=Math.max(C.hp,C.state==='dead'?0:C.maxHp); C.px=C.x; C.py=C.y; t+=dt;
+    var cv=document.createElement('canvas'); cv.width=cv.height=300; var g=cv.getContext('2d'); g.setTransform(2.2,0,0,2.2,150-C.x*2.2,255-C.y*2.2); COMPANION.draw(g,C.x-400,t);
+    out.push([cv.toDataURL(),C.state,!!(C.tw&&C.tw.from)]); } }
+  var foe={x:0,y:440,h:40,hp:9e9,maxHp:9e9,active:true,hw:16};
+  go(30); go(1,()=>{P.x+=300}); go(60); go(40); foe.x=C.x+(id==='warden'?50:220); foes=[foe]; C.atkCd=0; go(75); foes=[]; go(30);
+  go(1,()=>{C.invT=0;COMPANION.hurt(5,C.x+30)}); go(30); if(id!=='warden'){ foe.x=C.x+40; foes=[foe]; C.dodgeCd=0; C.atkCd=9; go(22); foes=[]; } go(30); go(1,()=>{C.invT=0;C.hp=1;COMPANION.hurt(9999,C.x+30)}); go(66); return out }'''
+def img(u):
+    i = Image.open(io.BytesIO(base64.b64decode(u.split(',', 1)[1]))); bg = Image.new('RGBA', i.size, (92, 88, 100, 255)); bg.alpha_composite(i); return bg.convert('RGB')
+def diff(a, b): return sum(1 for v in ImageChops.difference(a, b).convert('L').tobytes() if v > 26)
+with sync_playwright() as pw:
+    b = pw.chromium.launch(executable_path='/usr/bin/google-chrome'); pg = b.new_context(viewport={'width': 952, 'height': 427}, has_touch=True, is_mobile=True).new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto('file://' + os.path.abspath(page)); pg.wait_for_timeout(1500); pg.evaluate('try{CHARSELECT.close()}catch(e){}')
+    for id in ('archer', 'warden', 'seer'):
+        f = pg.evaluate(DRIVE, id); im = [img(x[0]) for x in f]; row = []; seen = []
+        for i in range(1, len(f)):
+            if f[i][1] == f[i - 1][1]: continue
+            seen.append(f[i][1]); row += [(i - 1 + k, f[i][1]) for k in range(0, 9)] ; j = [diff(im[k], im[k + 1]) for k in range(i - 1, min(i + 9, len(im) - 1))]
+            print('  %-7s %-8s > %-8s per-frame change %s' % (id, f[i - 1][1], f[i][1], j))
+            if not FILM: ok(f[i][2] and f[min(i + 1, len(f) - 1)][2], '%s: travels into %s' % (id, f[i][1])); ok(not f[min(i + 14, len(f) - 1)][2] or f[min(i + 14, len(f) - 1)][1] != f[i][1], '%s: arrives in %s' % (id, f[i][1]))
+        if not FILM: ok(set(seen) >= {'run', 'idle', 'attack', 'hurt', 'dead'}, id + ': every state seen', seen)
+        n = 9; out = Image.new('RGB', (n * 150, (len(row) + n - 1) // n * 165)); d = ImageDraw.Draw(out)
+        for q, (i, s) in enumerate(row): out.paste(im[min(i, len(im) - 1)].resize((165, 165)).crop((8, 0, 158, 165)), (q % n * 150, q // n * 165)); d.text((q % n * 150 + 4, q // n * 165 + 3), s, fill=(255, 255, 0))
+        out.save(os.path.join(shots, 'r33_%s.png' % id))
+    if not FILM:
+        # guardians: the live pose numbers, driven through ART.drawBoss on a stepped clock
+        r = pg.evaluate('''()=>{ var T=9000, pn=performance.now; performance.now=()=>T*1000; var cv=document.createElement('canvas'); cv.width=cv.height=300; var g=cv.getContext('2d'), o={}, v=LEVELS.get(10).bossSpec; BOSSKIT.ready('10');
+          function run(st,n){ var m=0,s=0,q; for(var i=0;i<n;i++){ T+=1/60; ART.drawBoss(g,150,280,1,st,T,.8,v.kind,v.variant); q=BOSSKIT.live(); m=Math.max(m,q.hurt); s=q.stun } return {hurt:m,stun:s,dir:q.fd} }
+          run('idle',30); BOSSKIT.flinch(1,1); o.first=run('hurt',8); run('idle',12); BOSSKIT.flinch(1,1); o.again=run('hurt',8); run('idle',160); o.dot=run('hurt',8); run('idle',60); BOSSKIT.flinch(1,-1); o.back=run('hurt',8); run('idle',30); o.stun=run('stun',48); o.after=run('idle',40); performance.now=pn; return o }''')
+        ok(r['first']['hurt'] > .6, 'a solid blow flinches', r['first']); ok(0 < r['again']['hurt'] < r['first']['hurt'] * .6, 'a second blow at once: braced', r['again']); ok(r['dot']['hurt'] < .02, 'burning / poison ticks do not flinch', r['dot'])
+        ok(r['back']['dir'] == -1 and r['back']['hurt'] > .5, 'from behind it is thrown forward', r['back']); ok(r['stun']['stun'] > .95, 'stunned to the end', r['stun']); ok(r['after']['stun'] < .02, 'and recovers', r['after'])
+        for lv in (1, 12, 32, 50):
+            pg.evaluate('(n)=>{GAME.startLevel(n,{paid:true});GAME.setGod(true)}', lv); pg.wait_for_timeout(500); pg.evaluate('GAME.teleport(GAME.levelData.gateX+130)'); pg.wait_for_timeout(4200)
+            pg.evaluate("()=>{var B=GAME.boss;B.hp=B.maxHp;B.state='stun';B.st=0;B.vx=0}"); pg.wait_for_timeout(420); s = pg.evaluate('[GAME.boss.state,BOSSKIT.live()&&BOSSKIT.live().stun,BOSSKIT.live()&&BOSSKIT.live().look]'); pg.screenshot(path=shots + '/r33_stun_%d.png' % lv)
+            ok(s[0] != 'stun' or (s[1] > .5 and s[2] == str(lv)), 'level %d: the guardian staggers in the real game' % lv, s); pg.evaluate('try{GAME.abandon()}catch(e){}'); pg.wait_for_timeout(300)
+    b.close()
+print('PAGE ERRORS:', len(errs), errs[:5]); print('FAILED:', bad); sys.exit(1 if errs or bad else 0)
+</script>
+<script type="text/plain" data-src="bright.py">
+"""Brightness of the fighting band per level (run 31): python3 bright.py out.png [1,2,45]. <<< = mean over 120 or over 8% pure white:
+ look at the picture; fighters must stay readable."""
+import sys,io,os
+H=os.path.dirname(os.path.abspath(__file__))
+from playwright.sync_api import sync_playwright
+from PIL import Image
+lv=[int(x) for x in sys.argv[2].split(',')] if len(sys.argv)>2 else range(1,51)
+ims=[]
+with sync_playwright() as pw:
+    b=pw.chromium.launch(executable_path='/usr/bin/google-chrome'); pg=b.new_context(viewport={'width':952,'height':427},has_touch=True,is_mobile=True).new_page()
+    pg.goto('file://'+os.path.join(H,'mobile.html')); pg.wait_for_timeout(1500); pg.evaluate('try{CHARSELECT.close()}catch(e){};try{META.close()}catch(e){}')
+    for n in lv:
+        pg.evaluate('(n)=>{GAME.startLevel(n,{paid:true});GAME.setGod(true)}',n); pg.wait_for_timeout(700); pg.evaluate('GAME.teleport(900)'); pg.wait_for_timeout(2600)
+        im=Image.open(io.BytesIO(pg.screenshot())).convert('RGB'); band=list(im.convert('L').crop((150,230,800,360)).tobytes()); m=sum(band)/len(band); w=sum(v>225 for v in band)/len(band)
+        print(n,'mean %.0f white %.0f%%'%(m,w*100), '<<<' if m>120 or w>.08 else ''); im.thumbnail((300,135)); ims.append(im)
+o=Image.new('RGB',(1500,((len(ims)+4)//5)*138))
+for i,m in enumerate(ims): o.paste(m,(i%5*300,i//5*138))
+o.save(sys.argv[1])
 </script>
 
 </body>
