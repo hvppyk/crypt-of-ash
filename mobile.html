@@ -661,6 +661,13 @@
 #meta .gr-it { display: inline-block; width: 34px; height: 34px; }
 #meta .hub-mini { flex-wrap: nowrap; gap: 5px; } #meta .hub-mini .mini { padding: 0 7px; font-size: 9.5px; letter-spacing: .02em; white-space: nowrap; }
 #meta .pass-lab { flex-direction: row-reverse; align-items: center; }
+#meta .sheet.sh-salv { width: min(520px, 94vw); }
+#meta .sv-rows { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 6px 0; }
+#meta .sv-row { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 10px; text-align: left; background: rgba(0,0,0,.35); box-shadow: inset 0 0 0 1px #4a3a28; border-radius: 3px; }
+#meta .sv-row b { font-size: 14px; color: var(--rc); white-space: nowrap; } #meta .sv-row span { font-size: 13px; line-height: 1.1; color: #b8a888; margin-left: auto; text-align: right; }
+#meta .sv-row.on { background: rgba(120,80,40,.28); box-shadow: inset 0 0 0 1px var(--rc); }
+#meta .sv-box { flex: 0 0 16px; height: 16px; border: 1px solid var(--rc); border-radius: 2px; position: relative; }
+#meta .sv-row.on .sv-box::after { content: ''; position: absolute; left: 5px; top: 1px; width: 4px; height: 9px; border: solid var(--rc); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 </style>
 <style>/* platform.css */
 /* Crypt of Ash — platform.css (PLATFORM agent, v10). Launcher overlay (index.html first visit) + desktop-only polish:
@@ -24852,10 +24859,10 @@ if (typeof A.drawPortrait === 'function' && !A.drawPortrait.bustWrapped) A.drawP
     return v;
   }
   function salvageWhere(pred) {
-    var g = 0, d = 0, n = 0;
-    S.bag.forEach(function (it) { if (pred(it)) { var v = salvageValue(it); g += v.gold; d += v.dust; n++; } });
+    var g = 0, d = 0, n = 0, keep = [];
+    S.bag.forEach(function (it) { if (pred(it)) { var v = salvageValue(it); g += v.gold; d += v.dust; n++; } else keep.push(it); });
     if (!n) return { gold: 0, dust: 0, count: 0 };
-    S.bag = S.bag.filter(function (it) { return !pred(it); });
+    S.bag = keep;
     S.dust += d; S.salvaged += n;
     giveGold(g);
     changed('salvage');
@@ -26106,7 +26113,7 @@ if (typeof A.drawPortrait === 'function' && !A.drawPortrait.bustWrapped) A.drawP
     return topBar('Character', true) +
       '<div class="char">' +
       '<div class="panel p-doll"><h3>Equipped' + (radSets().length ? '<span class="h-btns"><button class="mini rad-pick" data-act="radPick">' + icon('radiance', 14) + (radCur() ? esc(tryf(function () { return radSet(radCur()).name.split(' ')[0]; }, 'Radiance')) : 'Radiance') + '</button></span>' : '') + '</h3>' + doll + '</div>' +
-      '<div class="panel p-bag"><h3>Satchel <small>' + bag.length + '/' + cap + '</small><span class="h-btns"><button class="mini" data-act="sort">Sort</button><button class="mini" data-act="salvCommons">Salvage grey</button></span></h3>' +
+      '<div class="panel p-bag"><h3>Satchel <small>' + bag.length + '/' + cap + '</small><span class="h-btns"><button class="mini" data-act="sort">Sort</button><button class="mini" data-act="salvOpen">Salvage</button></span></h3>' +
       '<div class="bag m-scroll">' + cells + '</div></div>' +
       '<div class="panel p-stats"><h3><span class="h-btns" style="margin:0"><button class="mini' + (screenOpt.sk ? '' : ' sel') + '" data-act="statTab" data-v="0">Attributes</button><button class="mini' + (screenOpt.sk ? ' sel' : '') + '" data-act="statTab" data-v="1">Skills</button></span></h3><div class="stats m-scroll">' +
       (screenOpt.sk ? skillsHTML() + '</div></div></div>' : '') +
@@ -26239,6 +26246,24 @@ if (typeof A.drawPortrait === 'function' && !A.drawPortrait.bustWrapped) A.drawP
       '<div class="tt-note">' + (prem ? 'Premium' : 'Free') + ' track, tier ' + t + '. Fixed stats, never random.' + (perHero ? ' You get the one made for the hero you claim it with.' : '') + '</div></div>' +
       '<div class="tt-btns">' + (got ? '<div class="q-ok">Claimed</div>' : '<button class="btn gold' + (can ? ' claim ready' : '') + '" data-act="claimPass" data-t="' + t + '" data-p="' + (prem ? 1 : 0) + '"' + (can ? '' : ' disabled') + '>' + (can ? 'Claim' : locked ? 'Premium track' : 'Reach tier ' + t) + '</button>') +
       '<button class="btn ghost" data-act="closeSheet">Close</button></div></div>';
+  }
+  // ---- run 29: salvage by rarity (grey, magic, rare). Set items and legendaries are never offered here; pieces holding runes or
+  // gems always stay, and upgrades for this hero (the green arrow) stay unless the player switches that off.
+  var SALV = ['common', 'magic', 'rare'], salvSel = { common: 1 }, salvKeep = true;
+  function salvMatch(it, r) {
+    if (it.rarity !== r || (it.socketed || []).some(function (x) { return !!x; })) return false;
+    return !(salvKeep && (!I().canEquip || I().canEquip(it)) && isUpgrade(it));
+  }
+  function salvPred(it) { return SALV.some(function (r) { return salvSel[r] && salvMatch(it, r); }); }
+  function salvHTML() {
+    var IT = I(), bag = IT.bag(), n = 0, g = 0, d = 0;
+    bag.forEach(function (it) { if (salvPred(it)) { var v = IT.salvageValue(it); n++; g += v.gold; d += v.dust; } });
+    return '<h2>Salvage</h2><p class="note">Choose what to break down for gold and dust. This cannot be undone.</p><div class="sv-rows">' + SALV.map(function (r) {
+      var all = bag.filter(function (it) { return it.rarity === r; }).length, c = bag.filter(function (it) { return salvMatch(it, r); }).length, on = !!salvSel[r];
+      return '<button class="sv-row' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-act="salvPick" data-r="' + r + '" style="--rc:' + rarityColor(r) + '"><i class="sv-box"></i><b>' + (r === 'common' ? 'Grey' : rarityName(r)) + '</b><span>' + c + (all > c ? ' of ' + all : '') + ' item' + (all === 1 ? '' : 's') + '</span></button>';
+    }).join('') + '<button class="sv-row keep' + (salvKeep ? ' on' : '') + '" aria-pressed="' + salvKeep + '" data-act="salvKeep" style="--rc:#7fd08a"><i class="sv-box"></i><b>Keep upgrades</b><span>stronger than what this hero wears</span></button></div>' +
+      '<p class="note">Set items, legendaries and pieces with runes or gems in them always stay.</p>' +
+      '<div class="sh-btns"><button class="btn ghost" data-act="closeSheet">Cancel</button><button class="btn red" data-act="salvGo"' + (n ? '' : ' disabled') + '>' + (n ? 'Salvage ' + n + ' <small>' + icon('gold', 12) + fmtN(g) + ' ' + icon('dust', 12) + d + '</small>' : 'Nothing to salvage') + '</button></div>';
   }
   // ---- run 28: the Grave Post
   function mailList() { return tryf(function () { return I().mail(); }, []) || []; }
@@ -26387,6 +26412,7 @@ if (typeof A.drawPortrait === 'function' && !A.drawPortrait.bustWrapped) A.drawP
       case 'energy': return energySheetHTML(s);
       case 'boosts': return boostsSheetHTML();
       case 'mail': return mailHTML();
+      case 'salv': return salvHTML();
       case 'season': return seasonHTML(s);
       case 'radpick': return radPickHTML();
       case 'shrine': return '<h2>Praying at the Shrine</h2><div class="shrine"><div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/></svg></div>' + icon('energy', 54) + '</div><p>The ashen saints hear you\u2026</p>';
@@ -26666,7 +26692,13 @@ if (typeof A.drawPortrait === 'function' && !A.drawPortrait.bustWrapped) A.drawP
       var go = function () { var v = I().salvage(d.id); sheets = sheets.filter(function (s) { return s.type !== 'tooltip'; }); renderSheets(); syncPause(); render(); if (v) toast('Salvaged: +' + v.gold + ' gold, +' + v.dust + ' dust', 'dust', 'coin'); checkAch(); };
       if (it.rarity === 'rare' || it.rarity === 'legendary' || it.rarity === 'set') confirmSheet({ title: 'Salvage ' + it.name + '?', text: 'It will be ground to bone dust. This cannot be undone.', yes: 'Salvage', danger: true }, go); else go();
     },
-    salvCommons: function () { var v = I().salvageCommons(); if (v.count) toast('Salvaged ' + v.count + ' grey items: +' + v.gold + ' gold, +' + v.dust + ' dust', 'dust', 'coin'); else toast('No grey items to salvage'); render(); checkAch(); },
+    salvOpen: function () { salvSel = { common: 1 }; salvKeep = true; sound('tap'); pushSheet({ type: 'salv' }); },
+    salvPick: function (d) { if (SALV.indexOf(d.r) < 0) return; salvSel[d.r] = salvSel[d.r] ? 0 : 1; sound('tap'); renderSheets(); },
+    salvKeep: function () { salvKeep = !salvKeep; sound('tap'); renderSheets(); },
+    salvGo: function () {
+      var v = I().salvageWhere(salvPred); if (!v.count) return;
+      popSheet(); toast('Salvaged ' + v.count + ' item' + (v.count > 1 ? 's' : '') + ': +' + fmtN(v.gold) + ' gold, +' + v.dust + ' dust', 'dust', 'coin'); render(); mailRefresh(); checkAch();
+    },
     sort: function () { I().sortBag(); render(); },
     rerollMode: function (d) { replaceSheet({ type: 'tooltip', id: d.id, mode: 'reroll' }); },
     doReroll: function (d) {
@@ -41866,6 +41898,8 @@ window.COMPANION = {
 > be lost again.
 
 ## Open notes
+- 2026-12-30 (live): "Add on to the ability to salvage grays, also able to salvage magic and rare as well" (done run 29: Salvage in
+  the character screen opens a sheet with Grey / Magic / Rare and "Keep upgrades").
 - 2026-12-29 (live, during run 28): "Level won't end until items are picked up if inventory is full, revert back to level ending
   right away and items dropped by boss being added automatically to the inventory. Also add a lost loot system where loot will be
   mailed via make a mechanic for it to be delivered to the player. Create legendary max level items and add them to the grave
@@ -42112,6 +42146,10 @@ window.COMPANION = {
       New tool `python3 comp.py [level]` → shots/comp_strip.png (fake-clock filmstrip; prints vf + cloth per frame).
       Owner: is the companion cloth visible enough on the phone, or should it swing harder?
 
+## Run 29 (2026-12-30) — owner live
+- [x] Salvage by rarity (meta.js SALV / salvMatch / salvHTML, acts salvOpen / salvPick / salvKeep / salvGo; items.js salvageWhere asks its
+      predicate once per item). Check: `python3 run30.py`.
+
 ## Run 28 (2026-12-29) — owner live: level end, lost loot, season legendaries; + foes for the "movement animations" note
 - [x] Level end (game.js): spoilsFly() from boss.st 0.9 (gear right of the gate flies to the hero), completeLevel() at 2.4 always; the run 9
       waiting / LEAVE sign is gone. This replaces "Boss loot window" below.
@@ -42294,6 +42332,13 @@ window.COMPANION = {
 </script>
 <script type="text/plain" data-src="CHANGELOG.md">
 # Crypt of Ash — CHANGELOG
+
+## 2026-12-30 (run 29: salvage by rarity)
+- Owner: the Salvage button above the bag now handles magic and rare items too, not just grey ones. Pick any mix of Grey, Magic
+  and Rare, see how many items go and the gold and dust you get, then confirm.
+- "Keep upgrades" is on by default: items stronger than what this hero wears stay. Set items, legendaries and pieces with runes
+  or gems in them always stay.
+- New check run30.py (embedded).
 
 ## 2026-12-29 (run 28: the Grave Post, season legendaries, foes that move as one)
 - Source restored from the published page with recover.py (byte-for-byte rebuild); baseline tests green before changes.
@@ -43251,7 +43296,7 @@ def rep(m):
     if '</'+tag in body.lower(): sys.exit('ERROR: </%s inside %s'%(tag,name))
     return '<%s>/* %s%s */\n%s</%s>'%(tag,name,extra,body,tag)
 html=re.sub(r'\{\{(script|style):([\w.-]+?)( \(fallback\))?\}\}',rep,tpl)
-DOCS=['FEEDBACK.md','BACKLOG.md','CHANGELOG.md']+sorted(os.path.basename(p) for p in glob.glob(os.path.join(here,'V*.md')))+['build.py','recover.py','test.py','tour.py','tiers.py','balance.py','cloth.py','bossbench.py','profile.py','turn.py','comp.py','rad.py','pal.py','walk.py','run11.py','run12.py','run13.py','run14.py','run15.py','run16.py','run17.py','run18.py','run19.py','run20.py','run21.py','run22.py','run23.py','run24.py','run25.py','run26.py','run27.py','run28.py','run29.py']
+DOCS=['FEEDBACK.md','BACKLOG.md','CHANGELOG.md']+sorted(os.path.basename(p) for p in glob.glob(os.path.join(here,'V*.md')))+['build.py','recover.py','test.py','tour.py','tiers.py','balance.py','cloth.py','bossbench.py','profile.py','turn.py','comp.py','rad.py','pal.py','walk.py','run11.py','run12.py','run13.py','run14.py','run15.py','run16.py','run17.py','run18.py','run19.py','run20.py','run21.py','run22.py','run23.py','run24.py','run25.py','run26.py','run27.py','run28.py','run29.py','run30.py']
 def docs():
     out=[]
     for n in DOCS:
@@ -45867,6 +45912,40 @@ with sync_playwright() as pw:
     b.close()
 print('PAGE ERRORS:', len(errs)); [print('  ', e) for e in errs[:10]]
 print('FAILED:', bad); sys.exit(1 if errs or bad else 0)
+</script>
+<script type="text/plain" data-src="run30.py">
+#!/usr/bin/env python3
+"""Run 29 check: salvage by rarity (grey / magic / rare) from the character screen, by real taps / clicks. shots/r30_*.png"""
+import os, sys
+from playwright.sync_api import sync_playwright
+here = os.path.dirname(os.path.abspath(__file__)); shots = os.path.join(here, 'shots'); os.makedirs(shots, exist_ok=True); bad = []; errs = []
+def ok(c, l, x=''):
+    print(('  ok  ' if c else '  FAIL ') + l, x)
+    if not c: bad.append(l)
+CNT = '()=>{var o={};ITEMS.bag().forEach(i=>o[i.rarity]=(o[i.rarity]||0)+1);return o}'
+with sync_playwright() as pw:
+    b = pw.chromium.launch(executable_path='/usr/bin/google-chrome')
+    for page, ctx in (('mobile.html', dict(viewport={'width': 952, 'height': 427}, has_touch=True, is_mobile=True)), ('desktop.html', dict(viewport={'width': 1600, 'height': 900}))):
+        tag = page.split('.')[0]; print('---', tag); pg = b.new_context(**ctx).new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.goto('file://' + here + '/' + page); pg.wait_for_timeout(1500)
+        hit = lambda s: ((pg.tap if tag == 'mobile' else pg.click)(s), pg.wait_for_timeout(350))
+        pg.evaluate('''()=>{META.createHero("necromancer"); META.selectClass("necromancer"); META._act.claimLogin(); try{CHARSELECT.close()}catch(e){}
+          ITEMS.SLOTS.forEach(s=>{var i=ITEMS.make("legendary",s,99); if(i.cls&&i.cls!=="necromancer")i=ITEMS.make("rare",s==="weapon"?"staff":s==="offhand"?"tome":s,99); ITEMS.pickup(i); ITEMS.equip(i.id,s)});
+          ITEMS.bag().forEach(i=>ITEMS.take(i.id)); ITEMS.unequip("boots"); ITEMS.take(ITEMS.bag()[0].id);
+          [["common",4],["magic",5],["rare",6]].forEach(q=>{for(var k=0;k<q[1];k++)ITEMS.pickup(ITEMS.make(q[0],"helm",5))}); ITEMS.pickup(ITEMS.make("set","cantor:0",5)); ITEMS.pickup(ITEMS.make("legendary","vesper",5));
+          var u=ITEMS.make("rare","boots",50); window.__up=u.id; ITEMS.pickup(u);
+          var r=ITEMS.make("rare","helm",5); r.sockets=1; r.socketed=["x1"]; window.__so=r.id; ITEMS.pickup(r); META.open("character")}'''); pg.wait_for_timeout(700)
+        c0 = pg.evaluate(CNT); hit('[data-act=salvOpen]'); ok(c0 == pg.evaluate(CNT), 'opening the sheet salvages nothing', c0)
+        hit('[data-act=salvPick][data-r=magic]'); hit('[data-act=salvPick][data-r=rare]'); pg.screenshot(path=shots + '/r30_%s.png' % tag)
+        ok('15' in pg.inner_text('[data-act=salvGo]'), 'the button counts them', pg.inner_text('[data-act=salvGo]'))
+        d = pg.evaluate('ITEMS.dust()'); hit('[data-act=salvGo]'); c = pg.evaluate(CNT)
+        ok(c == {'rare': 2, 'set': 1, 'legendary': 1}, 'grey, magic and rare go; set, legendary, upgrade and socketed stay', c)
+        ok(pg.evaluate('ITEMS.bag().some(i=>i.id===__up)&&ITEMS.bag().some(i=>i.id===__so)') and pg.evaluate('ITEMS.dust()') > d, 'the right two rares stayed, dust paid')
+        hit('[data-act=salvOpen]'); ok(pg.evaluate('document.querySelector("[data-act=salvGo]").disabled'), 'only Grey is ticked again; nothing left')
+        hit('[data-act=salvPick][data-r=rare]'); hit('[data-act=salvKeep]'); hit('[data-act=salvGo]'); ok(pg.evaluate(CNT) == {'rare': 1, 'set': 1, 'legendary': 1}, 'Keep upgrades off: the upgrade goes too')
+        pg.close()
+    b.close()
+print('PAGE ERRORS:', len(errs), errs[:5]); print('FAILED:', bad); sys.exit(1 if errs or bad else 0)
 </script>
 
 </body>
