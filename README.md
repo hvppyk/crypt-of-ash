@@ -1,7 +1,7 @@
 # Crypt of Ash
 
-A dark gothic side-scrolling action RPG for the browser: 100 levels in five acts, five classes
-(necromancer, barbarian, amazon, paladin, assassin), loot, runes, companions, a town and an endgame.
+A dark gothic side-scrolling action RPG for the browser: 50 levels in five acts, five classes
+(necromancer, barbarian, amazon, paladin, assassin), loot, runes, companions, a town, a story told in cutscenes and an endgame.
 
 **Play:** https://hvppyk.github.io/crypt-of-ash/ (asks phone or PC the first time)
 
