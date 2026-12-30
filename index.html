@@ -20928,10 +20928,15 @@ var K = {
   grass: function (g, W, r, n, h, cols) { for (var i = 0; i < n; i++) { var x = r() * W, l = h * (0.4 + r() * 0.8), b = (r() - 0.5) * h * 0.9; K.line(g, [x, 3, x + b * 0.3, -l * 0.6, x + b, -l], 0.8 + r() * 1.3, cols[(r() * cols.length) | 0]); } },
   flame: function (ctx, x, y, h, c, t, seed) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (var i = 0; i < 2; i++) { var hh = h * (1 - i * 0.35) * (0.85 + 0.15 * Math.sin(t * 13 + seed * 7 + i)), w = h * (0.22 - i * 0.08), s = Math.sin(t * 7 + seed * 3) * h * 0.1, gr = ctx.createLinearGradient(0, y, 0, y - hh); gr.addColorStop(0, 'rgba(' + (i ? '255,245,210' : c) + ',0.85)'); gr.addColorStop(1, 'rgba(' + c + ',0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(x - w, y); ctx.quadraticCurveTo(x - w * 1.4, y - hh * 0.4, x + s, y - hh); ctx.quadraticCurveTo(x + w * 1.4, y - hh * 0.4, x + w, y); ctx.closePath(); ctx.fill(); } ctx.restore(); K.glow(ctx, x, y - h * 0.4, h * 1.5, c, 0.3); },
   glow: function (ctx, x, y, r, c, a) { if (a <= 0.004) return; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha *= Math.min(1, a); ctx.drawImage(dot(c), x - r, y - r, r * 2, r * 2); ctx.restore(); },
+  // run 32: call it while strike no. n is lit; its thunder rolls in once, `delay` s later: the longer the delay the farther and softer
+  thunder: function (n, delay, pan) { if (THN === n || STILL) return; THN = n; try { if (window.AUDIO && AUDIO.ambient) AUDIO.ambient('thunder', delay, 0.34 - delay * 0.06, pan); } catch (e) { } },
+  // run 32: a storm far off: every `every` s a soft double glow in the clouds and a thin forked bolt between y0 and y1, its thunder after it. Call from behind()
+  storm: function (c, t, every, col, y0, y1, a) { var q = t % every, n = Math.floor(t / every); if (q > 0.9) return; K.thunder(n, 1 + K.h1(n + 5) * 2, K.h1(n) * 1.2 - 0.6); var f = (q < 0.08 ? q / 0.08 : q < 0.2 ? 1 - (q - 0.08) * 5 : q < 0.28 ? 0.4 + (q - 0.2) * 6 : Math.max(0, 0.88 - (q - 0.28) * 1.45)) * (a || 1), x = 130 + K.h1(n) * 700, y = y0, i;
+    K.glow(c, x, y0 + (y1 - y0) * 0.35, 320, col, f * 0.85); if (q > 0.45) return; c.save(); c.globalCompositeOperation = 'lighter'; c.lineJoin = 'round'; c.beginPath(); c.moveTo(x, y); for (i = 1; i < 9; i++) { x += (K.h1(n * 13 + i) - 0.5) * 46; y += (y1 - y0) / 8; c.lineTo(x, y); if (i === 4) { c.lineTo(x + 26, y + 20); c.lineTo(x + 34, y + 42); c.moveTo(x, y); } } c.strokeStyle = 'rgba(' + col + ',' + f * 0.3 + ')'; c.lineWidth = 8; c.stroke(); c.strokeStyle = 'rgba(255,250,244,' + f + ')'; c.lineWidth = 2.2; c.stroke(); c.restore(); },
   // repeated live detail: fn(screenX, worldIndex) for every item spaced `every` px at parallax par
   repeat: function (camX, every, off, par, fn, pad) { var o = camX * par, a = Math.floor((o - (pad || 150) - off) / every), b = Math.ceil((o + 960 + (pad || 150) - off) / every); for (var i = a; i <= b; i++) fn(i * every + off - o, i); }
 };
-var DOT = {};
+var DOT = {}, THN = null, STILL = false;   // THN: last strike heard; STILL: painting a thumbnail, no sound
 function dot(c) { if (DOT[c]) return DOT[c]; var d = mk(64, 64), g = d.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(' + c + ',1)'); gr.addColorStop(0.3, 'rgba(' + c + ',0.4)'); gr.addColorStop(1, 'rgba(' + c + ',0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return DOT[c] = d; }
 /* ---- weather: screen-space particles with a little parallax ---- */
 function weather(ctx, w, camX, t) {
@@ -20977,7 +20982,7 @@ var BYN = {};
 window.SCENES = {
   add: function (n, D) { D.n = n; if (D.sparse == null) D.sparse = 2; S[D.id] = D; BYN[n] = D; }, info: function (n) { return BYN[n] || null; }, get: function (id) { return S[id] || null; }, current: function () { return CUR ? CUR.id : null; }, K: K,
   // small still for menus / tests
-  thumb: function (n, w, h) { var D = BYN[n]; if (!D) return null; var cu = CUR, cc = C, lv = LV, c = mk(w, h), g = c.getContext('2d'); CUR = D; C = null; LV = null; try { g.scale(w / 960, w / 960); g.translate(0, h / (w / 960) - 500); background(g, 300, 3); foreground(g, 300, 3); } finally { CUR = cu; C = cc; LV = lv; } return c; }
+  thumb: function (n, w, h) { var D = BYN[n]; if (!D) return null; var cu = CUR, cc = C, lv = LV, c = mk(w, h), g = c.getContext('2d'); CUR = D; C = null; LV = null; STILL = true; try { g.scale(w / 960, w / 960); g.translate(0, h / (w / 960) - 500); background(g, 300, 3); foreground(g, 300, 3); } finally { STILL = false; CUR = cu; C = cc; LV = lv; } return c; }
 };
 })();
 </script>
@@ -21054,7 +21059,7 @@ S.add(3, { id: 'million_bones', name: 'The House of a Million', blurb: 'Nobody h
 /* 4 — storm-lashed chapel ruins */
 S.add(4, { id: 'storm_chapel', name: 'Saint Orrin\u2019s Unroofed Chapel', blurb: 'The storm has been praying here for a century', props: ['gravestone', 'banner_stand', 'gravestone', 'coffin'], amb: '#12343a', dark: 0.42,
   sky: function (g, W, H, r) { K.fillLin(g, W, 0, H, '#071a20', '#15424a', '#4f8f8c'); K.clouds(g, W, 10, 190, r, 20, '4,18,24', 0.4, 1.3); K.clouds(g, W, 120, 290, r, 9, '150,205,200', 0.13, 1.2); },
-  behind: function (c, cam, t) { var q = t % 6.3, f = q < 0.1 ? 1 : q < 0.18 ? 0.2 : q < 0.3 ? 0.8 : q < 0.7 ? (0.7 - q) * 1.2 : 0; if (f <= 0) return; var n = Math.floor(t / 6.3), x = 150 + K.h1(n) * 660, y = 0, i; c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(150,235,235,' + f * 0.3 + ')'; c.fillRect(0, 0, 960, 440); c.strokeStyle = 'rgba(225,255,255,' + f + ')'; c.lineWidth = 3; c.beginPath(); c.moveTo(x, 0); for (i = 1; i < 11; i++) { x += (K.h1(n * 13 + i) - 0.5) * 74; y += 34; c.lineTo(x, y); if (i === 5) { c.lineTo(x + 60, y + 60); c.moveTo(x, y); } } c.stroke(); c.restore(); K.glow(c, x, 180, 330, '140,235,240', f * 0.6); },
+  behind: function (c, cam, t) { var q = t % 6.3, f = q < 0.1 ? 1 : q < 0.18 ? 0.2 : q < 0.3 ? 0.8 : q < 0.7 ? (0.7 - q) * 1.2 : 0; var n = Math.floor(t / 6.3); if (q < 0.7) K.thunder(n, 0.7 + K.h1(n + 5) * 2.2, K.h1(n) * 1.2 - 0.6); if (f <= 0) return; var x = 150 + K.h1(n) * 660, y = 0, i; c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(150,235,235,' + f * 0.3 + ')'; c.fillRect(0, 0, 960, 440); c.strokeStyle = 'rgba(225,255,255,' + f + ')'; c.lineWidth = 3; c.beginPath(); c.moveTo(x, 0); for (i = 1; i < 11; i++) { x += (K.h1(n * 13 + i) - 0.5) * 74; y += 34; c.lineTo(x, y); if (i === 5) { c.lineTo(x + 60, y + 60); c.moveTo(x, y); } } c.stroke(); c.restore(); K.glow(c, x, 180, 330, '140,235,240', f * 0.6); },
   far: { fog: '84,140,140', fogA: 0.72, rim: '190,240,236', rimA: 0.4, paint: function (g, W, r) { K.hills(g, W, 360, 26, r, '#23505a', 200); arcade(g, W, 420, 210, 9, '#1d434c', r, 0.55); K.tower(g, 380, 420, 74, 260, '#1d434c'); K.tower(g, 1120, 420, 58, 220, '#1d434c'); } },
   mid: { fog: '40,86,92', fogA: 0.55, rim: '180,245,240', rimA: 0.6, paint: function (g, W, r) { [[180, 330, 1], [760, 370, 0], [1300, 320, 1]].forEach(function (q) { var x = q[0], h = q[1], w = 250; g.beginPath(); g.moveTo(x - w * 0.62, 445); g.lineTo(x - w * 0.6, 445 - h * 0.95); g.lineTo(x - w * 0.44, 445 - h * 0.88); g.lineTo(x - w * 0.3, 445 - h * 1.05); g.lineTo(x - w * 0.02, 445 - h * 1.2); if (q[2]) { g.lineTo(x + w * 0.12, 445 - h * 1.02); g.lineTo(x + w * 0.24, 445 - h * 1.06); g.lineTo(x + w * 0.3, 445 - h * 0.7); g.lineTo(x + w * 0.52, 445 - h * 0.6); } else { g.lineTo(x + w * 0.42, 445 - h * 0.98); g.lineTo(x + w * 0.6, 445 - h * 0.86); } g.lineTo(x + w * 0.62, 445); g.lineTo(x + w * 0.36, 445); g.lineTo(x + w * 0.36, 445 - h * 0.45); g.quadraticCurveTo(x + w * 0.34, 445 - h * 0.74, x, 445 - h * 0.92); g.quadraticCurveTo(x - w * 0.34, 445 - h * 0.74, x - w * 0.36, 445 - h * 0.45); g.lineTo(x - w * 0.36, 445); g.closePath(); g.fillStyle = '#12313a'; g.fill(); K.line(g, [x, 445 - h * 0.9, x, 445 - h * 0.5], 6, '#12313a'); K.line(g, [x - w * 0.34, 445 - h * 0.5, x, 445 - h * 0.62, x + w * 0.34, 445 - h * 0.5], 5, '#12313a'); }); for (var i = 0; i < 24; i++) K.poly(g, [0, 0, 14, -10, 30, -4, 34, 8, 4, 10].map(function (v, j) { return v * (0.7 + r()) + (j % 2 ? 438 : i * 72); }), '#143640'); } },
   near: { fog: '14,38,44', fogA: 0.3, rim: '190,250,246', rimA: 0.75, paint: function (g, W, r) { [130, 700, 1090, 1650].forEach(function (x, i) { var h = [420, 170, 440, 230][i]; K.poly(g, [x - 30, 445, x - 26, 445 - h, x - 10, 430 - h, x + 6, 440 - h, x + 26, 452 - h, x + 30, 445], '#0b2129'); K.line(g, [x - 10, 440, x - 9, 455 - h], 3, '#07161c'); K.line(g, [x + 9, 440, x + 9, 465 - h], 3, '#07161c'); g.fillStyle = '#0d2831'; g.fillRect(x - 42, 416, 84, 30); }); K.poly(g, [860, 445, 880, 420, 990, 405, 1020, 445], '#0b2129'); } },
@@ -21193,7 +21198,7 @@ S.add(19, { id: 'storm_coast', name: 'Widow\u2019s Light', blurb: 'The lamp was 
   floor: function (g, W, r) { K.ground(g, W, r, 'cobble', ['#8a99a0', '#3c4c58', '#121b24', 'rgba(8,14,20,0.7)']); for (var i = 0; i < 26; i++) { var x = r() * W, y = 6 + r() * 60; K.line(g, [x, y, x + 40, y + 6, x + 90, y - 2], 3, 'rgba(232,244,244,0.35)'); } },
   land: { w: 680, h: 436, paint: function (g, r) { K.poly(g, [-300, 0, -240, -70, -120, -96, 130, -92, 250, -60, 310, 0], '#1d2834'); g.fillStyle = K.lin(g, -400, -90, '#eae4d4', '#a8a498'); K.poly(g, [-74, -92, -52, -334, 52, -334, 74, -92]); g.fill(); for (var i = 0; i < 3; i++) K.poly(g, [-70 + i * 6, -120 - i * 76, -67 + i * 6, -158 - i * 76, 67 - i * 6, -158 - i * 76, 70 - i * 6, -120 - i * 76], '#8e3028'); g.fillStyle = 'rgba(0,0,0,0.2)'; K.poly(g, [20, -92, 14, -334, 52, -334, 74, -92]); g.fill(); g.fillStyle = '#1d2834'; g.fillRect(-72, -346, 144, 14); g.fillStyle = '#fff2b8'; g.fillRect(-40, -396, 80, 50); K.line(g, [-14, -396, -14, -346], 4, '#1d2834'); K.line(g, [14, -396, 14, -346], 4, '#1d2834'); K.poly(g, [-54, -394, 0, -434, 54, -394], '#1d2834'); gate(g, 0, -92, 40, 62, '#141c26'); K.halo(g, 0, -370, 170, '255,238,160', 0.8); } },
   lights: [{ every: 900, x: 100, y: 330, r: 230, c: 'frost', i: 0.35 }], wx: [['rain', 90, '215,228,232', 1.1, -0.5]],
-  behind: function (c, cam, t) { K.repeat(cam, 1500, 586, 0.12, function (x) { c.save(); c.translate(x, 94); c.globalCompositeOperation = 'lighter'; for (var k = 0; k < 2; k++) { var a = Math.sin(t * 0.55 + k * 3.14159), w = 720 * a; var gr = c.createLinearGradient(0, 0, w || 1, 0); gr.addColorStop(0, 'rgba(255,240,175,' + (0.25 + 0.3 * Math.abs(a)) + ')'); gr.addColorStop(1, 'rgba(255,240,175,0)'); c.fillStyle = gr; c.beginPath(); c.moveTo(0, -4); c.lineTo(w, -70); c.lineTo(w, 90); c.lineTo(0, 5); c.closePath(); c.fill(); } c.restore(); K.glow(c, x, 94, 90, '255,240,180', 0.9); }, 800); },
+  behind: function (c, cam, t) { K.storm(c, t, 11.3, '206,226,240', 0, 250, 0.8); K.repeat(cam, 1500, 586, 0.12, function (x) { c.save(); c.translate(x, 94); c.globalCompositeOperation = 'lighter'; for (var k = 0; k < 2; k++) { var a = Math.sin(t * 0.55 + k * 3.14159), w = 720 * a; var gr = c.createLinearGradient(0, 0, w || 1, 0); gr.addColorStop(0, 'rgba(255,240,175,' + (0.25 + 0.3 * Math.abs(a)) + ')'); gr.addColorStop(1, 'rgba(255,240,175,0)'); c.fillStyle = gr; c.beginPath(); c.moveTo(0, -4); c.lineTo(w, -70); c.lineTo(w, 90); c.lineTo(0, 5); c.closePath(); c.fill(); } c.restore(); K.glow(c, x, 94, 90, '255,240,180', 0.9); }, 800); },
   back: function (c, cam, t) { K.repeat(cam, 610, 140, 0.7, function (x, i) { var q = (t * 0.3 + K.h1(i)) % 1; if (q < 0.45) { var a = Math.sin(q / 0.45 * 3.14); for (var j = 0; j < 9; j++) K.glow(c, x + (K.h1(j + i) - 0.5) * 190, 440 - a * (30 + K.h1(j * 3) * 110), 20 + 16 * K.h1(j), '225,240,242', 0.4 * a); } }); } });
 function pine(g, x, y, h, r, c) { var w = h * 0.24; K.poly(g, [x - h * 0.02, y, x, y - h * 0.9, x + h * 0.02, y], c); for (var i = 0; i < 10; i++) { var q = i / 10, a = y - h * (0.1 + q * 0.8), b = w * (1 - q) * (0.85 + r() * 0.3) + 5; K.poly(g, [x, i === 9 ? y - h : a - h * 0.18, x + b * 0.5, a - h * 0.04, x + b, a + 3 + r() * 6, x + b * 0.45, a - 2, x + b * 0.2, a + 6, x - b * 0.3, a - 1, x - b, a + 3 + r() * 6, x - b * 0.5, a - h * 0.04], c); } }
 /* 21 — volcano vista */
@@ -21205,7 +21210,8 @@ S.add(21, { id: 'volcano_vista', name: 'The Mountain That Swallowed Heaven', blu
   near: { fog: '30,6,8', fogA: 0.2, rim: '255,130,50', rimA: 0.8, paint: function (g, W, r) { [100, 640, 1190, 1700].forEach(function (x, i) { var h = [250, 140, 300, 180][i]; K.poly(g, [x - 80, 446, x - 56, 446 - h * 0.5, x - 30, 446 - h * 0.62, x - 8, 446 - h, x + 16, 446 - h * 0.8, x + 40, 446 - h * 0.46, x + 90, 446], '#16060a'); K.line(g, [x - 10, 446 - h * 0.8, x + 6, 446 - h * 0.5, x - 18, 446 - h * 0.3, x + 4, 446], 3, '#ff7a28'); K.line(g, [x + 6, 446 - h * 0.5, x + 34, 446 - h * 0.22], 2, '#ff7a28'); }); } },
   floor: function (g, W, r) { K.ground(g, W, r, 'earth', ['#5a2420', '#240c10', '#080305', '#4a2020']); for (var i = 0; i < 15; i++) { var x = r() * W, y = 14 + r() * 50; lava(g, [x, y, x + 30, y + 10, x + 50, y + 2, x + 90, y + 18], 2 + r() * 2.4); } },
   land: { w: 700, h: 436, paint: function (g, r) { K.halo(g, 0, -220, 210, '255,110,40', 0.6); K.poly(g, [-340, 0, -260, -120, -190, -150, -140, -330, -96, -420, -70, -300, -40, -200, 40, -200, 70, -300, 96, -420, 140, -330, 190, -150, 260, -120, 340, 0], '#1e080d'); K.poly(g, [-44, -212, 44, -212, 30, -172, 14, -150, -14, -150, -30, -172], '#e8501a'); K.poly(g, [-36, -211, 36, -211, 22, -178, 9, -156, -9, -156, -22, -178], '#ffa838'); lava(g, [0, -186, -8, -150, 14, -100, -10, -50, 0, 6], 26); lava(g, [-120, -330, -150, -220, -130, -120, -180, -40, -170, 4], 6); lava(g, [120, -330, 150, -220, 130, -120, 180, -40, 170, 4], 6); K.halo(g, 0, -30, 170, '255,170,70', 0.6); } },
-  lights: [{ every: 560, x: 200, y: 420, r: 250, c: 'lava', i: 0.7, flicker: 0.4 }], wx: [['embers', 46, '255,150,60', 1.2, 0.3], ['ash', 26, '120,90,90', 1, 0.3]] });
+  lights: [{ every: 560, x: 200, y: 420, r: 250, c: 'lava', i: 0.7, flicker: 0.4 }], behind: function (c, cam, t) { K.storm(c, t, 9.7, '255,196,170', 0, 170, 0.75); },
+  wx: [['embers', 46, '255,150,60', 1.2, 0.3], ['ash', 26, '120,90,90', 1, 0.3]] });
 /* 22 — the great foundry */
 S.add(22, { id: 'great_foundry', name: 'The Foundry of Second Bodies', blurb: 'Flesh is only the mould', props: ['brazier', 'cage', 'spike_rack'], amb: '#4a2a14', dark: 0.44,
   sky: function (g, W, H, r) { K.fillLin(g, W, 0, H, '#120d10', '#4a2c20', '#c8702a'); [250, 700].forEach(function (x) { K.halo(g, x, 380, 300, '255,160,60', 0.6); }); for (var i = 0; i < 9; i++) { K.line(g, [i * 125, 0, i * 125, 440], 14, '#2a1c1a'); K.line(g, [i * 125, 90, i * 125 + 125, 10], 7, '#2a1c1a'); } K.line(g, [0, 90, W, 90], 12, '#2a1c1a'); },
@@ -21363,15 +21369,15 @@ S.add(31, { id: 'aurora_field', name: 'The Field of Green Fire', blurb: 'The dea
     K.poly(g, [-92, 2, -98, -330, -66, -352, -52, 2], '#17424e'); K.poly(g, [92, 2, 98, -340, 66, -356, 52, 2], '#123640'); K.poly(g, [-128, -318, 124, -330, 132, -368, -120, -364], '#1c4c58'); K.poly(g, [-122, -362, 132, -368, 126, -378, 40, -382, -112, -374], '#dcfff2'); K.halo(g, 0, -160, 150, '80,255,170', 0.4); each(5, function (i) { K.line(g, [-80 + (i % 2) * 8, -290 + i * 52, -68, -276 + i * 52, -80 + (i % 2) * 8, -262 + i * 52], 2.2, '#8affc8'); K.line(g, [72 + (i % 2) * 6, -290 + i * 52, 82, -276 + i * 52, 72, -262 + i * 52], 2.2, '#8affc8'); }); } },
   lights: [{ every: 920, x: 293, y: 348, r: 200, c: 'green', i: 0.7, flicker: 0.3 }, { every: 1100, x: 700, y: 300, r: 260, c: 'teal', i: 0.5 }], wx: [['snow', 34, '210,255,240', 0.7, 0.15], ['snow', 12, '230,255,250', 1.2, 0.2]] });
 /* ================================================================ 32 — ice cave */
-S.add(32, { id: 'ice_cave', name: 'The Throat of Winter', blurb: 'Breathe out, and it breathes in', props: ['icicle_cluster', 'ice_statue', 'icicle_cluster', 'bone_pile'], amb: '#2a7a9c', dark: 0.24,
-  sky: function (g, W, H, r) { K.fillLin(g, W, 0, H, '#1d86b4', '#7fe4f4', '#c4faff'); K.halo(g, 520, 230, 380, '255,255,255', 0.75); each(60, function () { var x = r() * W, y = r() * H, a = r() * 6; K.poly(g, [x, y, x + Math.cos(a) * 120, y + Math.sin(a) * 90, x + Math.cos(a + 0.8) * 110, y + Math.sin(a + 0.8) * 80], r() < 0.5 ? 'rgba(255,255,255,0.09)' : 'rgba(0,90,150,0.08)'); }); },
+S.add(32, { id: 'ice_cave', name: 'The Throat of Winter', blurb: 'Breathe out, and it breathes in', props: ['icicle_cluster', 'ice_statue', 'icicle_cluster', 'bone_pile'], amb: '#24688a', dark: 0.34,
+  sky: function (g, W, H, r) { K.fillLin(g, W, 0, H, '#125a80', '#3f9ab8', '#6db4c6'); K.halo(g, 520, 230, 340, '225,250,255', 0.45); each(60, function () { var x = r() * W, y = r() * H, a = r() * 6; K.poly(g, [x, y, x + Math.cos(a) * 120, y + Math.sin(a) * 90, x + Math.cos(a + 0.8) * 110, y + Math.sin(a + 0.8) * 80], r() < 0.5 ? 'rgba(255,255,255,0.09)' : 'rgba(0,90,150,0.08)'); }); },
   far: { rim: '255,255,255', rimA: 0.5, fog: '190,248,255', fogA: 0.55, paint: function (g, W, r) { each(11, function (i) { iceColumn(g, i * W / 11 + r() * 60, 24 + r() * 34, r, 'rgba(70,180,220,0.85)', 'rgba(160,235,250,0.9)'); }); } },
   mid: { rim: '255,255,255', rimA: 0.55, fog: '150,236,250', fogA: 0.42, paint: function (g, W, r) { K.poly(g, ceil(W, r, 60, 70), '#2a8cba'); each(26, function () { var x = r() * W, h = 30 + r() * 110; K.poly(g, [x - 9 - h * 0.06, 40, x + 9 + h * 0.06, 40, x + 1, 60 + h], K.lin(g, 40, 60 + h, '#2f96c4', '#c8f8ff')); }); each(5, function (i) { iceColumn(g, i * W / 5 + 60 + r() * 120, 52 + r() * 34, r, 'rgba(26,130,186,0.92)', 'rgba(130,224,246,0.94)'); }); each(16, function () { shard(g, r() * W, 446, 20 + r() * 26, 34 + r() * 66, (r() - 0.5) * 0.7, '#d2faff', '#3aa0cc'); }); } },
   near: { rim: '255,255,255', rimA: 0.6, fog: '80,190,220', fogA: 0.3, paint: function (g, W, r) { K.poly(g, ceil(W, r, 22, 30), '#125a86'); each(30, function () { var x = r() * W, h = 24 + r() * 90; K.poly(g, [x - 8, 14, x + 8, 14, x + 1, 24 + h], K.lin(g, 10, 24 + h, '#125a86', '#9aeefc')); }); [240, 1240].forEach(function (x) { iceColumn(g, x, 70, r, 'rgba(14,92,142,0.95)', 'rgba(86,196,228,0.96)'); }); [700, 1660].forEach(function (x) { shard(g, x, 446, 44, 118, -0.12, '#c8f8ff', '#1f7fae'); shard(g, x + 36, 446, 34, 74, 0.26, '#c8f8ff', '#1f7fae'); shard(g, x - 34, 446, 28, 56, -0.42, '#c8f8ff', '#1f7fae'); }); } },
   floor: function (g, W, r) { iceFloor(g, W, r, '#d8fbff', '#5ab8d8', '#14587e', 'rgba(240,255,255,0.65)'); },
   land: { w: 700, h: 440, live: function (ctx, x, y, t) { K.glow(ctx, x, y - 190, 150, '230,255,255', 0.2 + 0.08 * Math.sin(t * 1.3)); }, paint: function (g, r) { // a frozen waterfall falling through a round opening
     K.halo(g, 0, -300, 260, '255,255,255', 0.8); K.poly(g, [-330, -446, -262, -404, -214, -412, -176, -372, -120, -384, -60, -362, 10, -376, 74, -360, 132, -386, 184, -374, 226, -414, 276, -402, 336, -446], '#1f7fb0'); K.poly(g, [-190, -446, -160, -404, -110, -412, -50, -392, 12, -404, 70, -390, 124, -412, 168, -402, 200, -446], '#f4ffff'); each(40, function (i) { var q = i / 39 - 0.5, x = q * 270, w = 9 + r() * 14, b = -r() * 30 * (1 - Math.abs(q)); K.poly(g, [x - w, -398 + Math.abs(q) * 40, x + w, -398 + Math.abs(q) * 40, x * 1.15 + w * 0.8, -30 + b, x * 1.15, 2, x * 1.15 - w * 0.8, -20 + b], K.lin(g, -340, 0, i % 2 ? 'rgba(236,255,255,0.95)' : 'rgba(150,226,246,0.95)', i % 3 ? '#4ab0da' : '#8ce0f4')); K.line(g, [x, -372, x * 1.1, -40 + b], 1.2, 'rgba(255,255,255,0.6)'); }); each(16, function (i) { shard(g, -230 + i * 31, 3, 30 + r() * 20, 40 + r() * 90 * (0.4 + Math.abs(i - 7.5) / 8), (i - 7.5) * 0.05, '#e6fdff', '#3aa0cc'); }); } },
-  lights: [{ every: 700, x: 350, y: 220, r: 300, c: 'ice', i: 0.7 }], wx: [['motes', 26, '255,255,255', 0.7]],
+  lights: [{ every: 700, x: 350, y: 220, r: 300, c: 'ice', i: 0.3 }], wx: [['motes', 26, '255,255,255', 0.7]],
   back: function (ctx, camX, t) { K.repeat(camX, 640, 120, 0.4, function (x, i) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; var a = 0.12 + 0.05 * Math.sin(t * 0.6 + i * 2), g = ctx.createLinearGradient(0, 0, 0, 440); g.addColorStop(0, 'rgba(255,255,255,' + a * 1.6 + ')'); g.addColorStop(1, 'rgba(255,255,255,0)'); K.poly(ctx, [x - 20, 0, x + 60, 0, x + 170, 440, x + 10, 440], g); ctx.restore(); }, 260); } });
 function ceil(W, r, y, a) { var p = [-6, -5], n = 26, ys = [], i; for (i = 0; i < n; i++) ys.push(y + (r() - 0.5) * a); for (i = 0; i <= n; i++) p.push(i * W / n, ys[i % n]); p.push(W + 6, -5); return p; }
 function iceColumn(g, x, w, r, dark, light) { var p = [], q = [], i, e = []; for (i = 0; i <= 10; i++) { var k = i / 10, v = 0.55 + 1.15 * Math.pow(Math.abs(k - 0.5) * 2, 2.2); e.push(v * (0.86 + r() * 0.28)); } for (i = 0; i <= 10; i++) p.push(x - w * e[i], i * 44.8 - 2); for (i = 10; i >= 0; i--) p.push(x + w * e[i] * 0.94, i * 44.8 - 2); K.poly(g, p, light); for (i = 0; i <= 10; i++) q.push(x + w * e[i] * 0.12, i * 44.8 - 2); for (i = 10; i >= 0; i--) q.push(x + w * e[i] * 0.94, i * 44.8 - 2); K.poly(g, q, dark); for (i = 0; i < 9; i++) { var yy = r() * 420, xx = x + (r() - 0.6) * w; K.line(g, [xx, yy, xx + (r() - 0.5) * 12, yy + 24, xx + (r() - 0.5) * 14, yy + 40 + r() * 60], 1 + r() * 1.6, 'rgba(255,255,255,0.45)'); } K.line(g, [x - w * 0.34, 60, x - w * 0.26, 230, x - w * 0.36, 400], w * 0.09, 'rgba(255,255,255,0.4)'); }
@@ -21433,7 +21439,7 @@ S.add(36, { id: 'observatory', name: 'The Last Observatory', blurb: 'They counte
 function dome(g, x, y, R, c, hi) { g.fillStyle = c; g.fillRect(x - R * 0.9, y - R * 0.8, R * 1.8, R * 0.9 + 40); g.beginPath(); g.arc(x, y - R * 0.8, R, PI, TAU); g.fill(); g.fillStyle = hi; g.fillRect(x - R * 1.04, y - R * 0.86, R * 2.08, R * 0.12); K.poly(g, [x + R * 0.1, y - R * 1.78, x + R * 0.36, y - R * 1.72, x + R * 0.42, y - R * 0.9, x + R * 0.1, y - R * 0.9], '#0a0830'); K.poly(g, [x + R * 0.15, y - R * 1.2, x + R * 0.95, y - R * 2, x + R * 1.03, y - R * 1.9, x + R * 0.28, y - R * 1.06], hi); each(3, function (i) { K.arch(g, x - R * 0.5 + i * R * 0.5, y - R * 0.1, R * 0.16, R * 0.4); g.fillStyle = '#ffd890'; g.fill(); }); }
 /* ================================================================ 37 — frozen harbour */
 S.add(37, { id: 'frozen_harbour', name: 'The Harbour That Stopped', blurb: 'The tide went out, then the sea forgot how to return', props: ['cage', 'gravestone', 'icicle_cluster', 'bone_pile'], amb: '#6e4a30', dark: 0.28,
-  sky: function (g, W, H, r) { K.fillLin(g, W, 0, H, '#54607c', '#c08a58', '#f8bc58', '#fff0b4'); K.halo(g, 300, 340, 360, '255,216,110', 0.9); K.blob(g, 300, 338, 46, 46, '#fffbe0'); K.clouds(g, W, 60, 250, r, 11, '255,200,120', 0.2, 1.5); K.clouds(g, W, 20, 140, r, 6, '90,84,110', 0.25, 1.5); },
+  sky: function (g, W, H, r) { K.fillLin(g, W, 0, H, '#48546e', '#a87648', '#d89c48', '#e2bf78'); K.halo(g, 300, 340, 330, '255,206,100', 0.6); K.blob(g, 300, 338, 46, 46, '#fffbe0'); K.clouds(g, W, 60, 250, r, 11, '255,200,120', 0.2, 1.5); K.clouds(g, W, 20, 140, r, 6, '90,84,110', 0.25, 1.5); },
   far: { rim: '255,232,160', rimA: 0.7, side: -1, fog: '255,206,120', fogA: 0.85, paint: function (g, W, r) { g.fillStyle = K.lin(g, 380, 446, '#ffe49c', '#c0a088'); g.fillRect(-5, 384, W + 10, 62); [180, 560, 930, 1300].forEach(function (x, i) { ship(g, x, 396, 0.52 + r() * 0.14, r, '#a8744a', (r() - 0.5) * 0.24, i % 2); }); each(18, function () { var x = r() * W; K.poly(g, [x - 22, 398, x - 6, 384 - r() * 12, x + 14, 388, x + 26, 398], '#ffe8b8'); }); } },
   mid: { rim: '255,226,150', rimA: 0.75, side: -1, fog: '226,150,80', fogA: 0.5, paint: function (g, W, r) { [330, 1160].forEach(function (x, i) { ship(g, x, 424, 1.05, r, '#5e3c30', i ? 0.13 : -0.15, i); }); each(20, function () { var x = r() * W, w = 26 + r() * 40; K.poly(g, [x - w, 446, x - w * 0.6, 420 - r() * 10, x + w * 0.1, 408 - r() * 16, x + w * 0.7, 424, x + w, 446], r() < 0.5 ? '#c8a088' : '#e8c8a0'); }); } },
   near: { rim: '255,220,150', rimA: 0.8, side: -1, fog: '130,76,50', fogA: 0.3, paint: function (g, W, r) { each(13, function (i) { var x = i * W / 13; K.poly(g, [x - 8, 446, x - 7, 376 + (i % 3) * 7, x + 7, 376 + (i % 3) * 7, x + 8, 446], '#2e1c1a'); K.poly(g, [x - 9, 380 + (i % 3) * 7, x - 6, 371 + (i % 3) * 7, x + 7, 371 + (i % 3) * 7, x + 9, 382 + (i % 3) * 7], '#fff0cc'); if (i % 3) K.line(g, [x, 388 + (i % 3) * 7, x + W / 26, 424, x + W / 13, 388 + ((i + 1) % 3) * 7], 2.4, '#3a2420'); }); [420, 1450].forEach(function (x) { K.line(g, [x, 442, x, 190], 9, '#2a1816'); K.line(g, [x, 200, x + 96, 178], 7, '#2a1816'); K.line(g, [x, 250, x + 60, 188], 4, '#2a1816'); K.line(g, [x + 90, 180, x + 90, 290], 1.6, '#2a1816'); K.poly(g, [x + 76, 290, x + 104, 290, x + 104, 316, x + 76, 316], '#3a2420'); each(5, function (i) { K.poly(g, [x + 14 + i * 16, 197 - i * 3, x + 21 + i * 16, 195 - i * 3, x + 18 + i * 16, 214 + r() * 14 - i * 3], '#fff0cc'); }); }); } },
@@ -21520,16 +21526,16 @@ S.add(44, { id: 'mirror_hall', name: 'The Gallery of Other Selves', blurb: 'One 
   lights: [{ every: 640, x: 200, y: 300, r: 260, c: 'white', i: 0.5 }, { every: 900, x: 560, y: 330, r: 220, c: 'frost', i: 0.5 }], wx: [['motes', 22, '235,245,255', 0.6]] });
 function mirror(g, x, y, w, h, k, c, r, broken) { K.arch(g, x, y, w * 1.18, h * 1.05); g.fillStyle = c; g.fill(); g.lineWidth = w * 0.035; g.strokeStyle = 'rgba(240,248,255,0.8)'; K.arch(g, x, y - h * 0.02, w * 1.08, h * 1.01); g.stroke(); K.blob(g, x, y - h * 1.04, w * 0.13, w * 0.13, c); K.arch(g, x, y - h * 0.04, w * 0.94, h * 0.95); g.fillStyle = K.lin(g, y - h, y, '#e2f0fc', '#8ca6c6', '#2e4266'); g.fill(); g.save(); g.clip(); for (var i = 1; i < 5; i++) { var q = Math.pow(0.72, i); g.lineWidth = w * 0.045 * q; g.strokeStyle = 'rgba(40,58,92,' + 0.5 * q + ')'; K.arch(g, x + w * 0.05 * i * (k % 2 ? 1 : -1), y - h * (0.04 + 0.08 * i * 0.6), w * 0.94 * q, h * 0.95 * q); g.stroke(); } K.poly(g, [x - w * 0.5, y - h * 0.2, x + w * 0.1, y - h, x + w * 0.24, y - h, x - w * 0.36, y - h * 0.1], 'rgba(255,255,255,0.22)'); if (broken) { var cx = x + w * 0.12, cy = y - h * 0.55; for (i = 0; i < 8; i++) { var a = i * 0.8 + k; K.line(g, [cx, cy, cx + Math.cos(a) * w * 0.25, cy + Math.sin(a) * w * 0.3 + 5, cx + Math.cos(a + 0.12) * w, cy + Math.sin(a + 0.12) * w], 1.5, 'rgba(26,38,66,0.85)'); } K.poly(g, [cx, cy, cx + w * 0.2, cy + w * 0.12, cx + w * 0.1, cy + w * 0.36], '#16203c'); } g.restore(); }
 /* ================================================================ 45 — the inverted city */
-S.add(45, { id: 'inverted_city', name: 'The City Below the Sky', blurb: 'Its people fell upward, one prayer at a time', props: ['gravestone', 'banner_stand', 'cage', 'candelabra'], amb: '#6a7a68', dark: 0.26,
-  sky: function (g, W, H, r) { K.fillLin(g, W, 0, H, '#1c3438', '#5a8078', '#c8d6a4', '#f6f2c8'); K.halo(g, 500, 440, 420, '255,252,210', 0.8); K.clouds(g, W, 280, 440, r, 14, '255,255,230', 0.3, 1.6); },
+S.add(45, { id: 'inverted_city', name: 'The City Below the Sky', blurb: 'Its people fell upward, one prayer at a time', props: ['gravestone', 'banner_stand', 'cage', 'candelabra'], amb: '#56665a', dark: 0.36,
+  sky: function (g, W, H, r) { K.fillLin(g, W, 0, H, '#182e33', '#43665f', '#86a083', '#b3b78e'); K.halo(g, 500, 440, 420, '240,232,180', 0.34); K.clouds(g, W, 280, 440, r, 14, '255,255,230', 0.3, 1.6); },
   far: { par: 0.1, rim: '250,250,200', rimA: 0.5, paint: function (g, W, r) { g.save(); g.translate(0, 330); g.scale(1, -1); each(32, function (i) { spire(g, i * W / 32 + r() * 22, 330, 24 + r() * 26, 90 + r() * 130, '#5a7c74', '#fff4b0', r); }); g.restore(); } },
   mid: { rim: '240,246,190', rimA: 0.6, paint: function (g, W, r) { g.save(); g.scale(1, -1); g.fillStyle = '#24403e'; each(15, function (i) { spire(g, i * W / 15 + r() * 40, 4, 46 + r() * 34, 80 + r() * 130, '#24403e', '#ffe88a', r, true); }); each(4, function (i) { K.tree(g, i * W / 4 + 200, -30, 90, r, '#1a302e', 'dead'); }); g.restore(); each(5, function (i) { var x = i * W / 5 + 70, y = 170 + r() * 60; K.line(g, [x, 90, x, y], 1.4, '#24403e'); K.poly(g, [x - 9, y, x + 9, y, x + 6, y + 20, x - 6, y + 20], '#24403e'); K.halo(g, x, y + 11, 40, '255,230,130', 0.6); K.blob(g, x, y + 11, 3.4, 5, '#fff6c0'); }); } },
-  near: { rim: '250,250,210', rimA: 0.6, fog: '190,200,160', fogA: 0.35, paint: function (g, W, r) { each(6, function (i) { var x = i * W / 6 + 90, h = [66, 116, 44, 92, 130, 54][i]; K.poly(g, [x - 14, 446, x - 12, 446 - h, x - 3, 440 - h, x + 5, 448 - h, x + 12, 442 - h, x + 15, 446], '#3a5450'); K.poly(g, [x - 21, 446, x - 18, 430, x + 18, 430, x + 21, 446], '#4c6a62'); }); // an upside-down stair hanging into view
+  near: { rim: '250,250,210', rimA: 0.6, fog: '140,156,124', fogA: 0.35, paint: function (g, W, r) { each(6, function (i) { var x = i * W / 6 + 90, h = [66, 116, 44, 92, 130, 54][i]; K.poly(g, [x - 14, 446, x - 12, 446 - h, x - 3, 440 - h, x + 5, 448 - h, x + 12, 442 - h, x + 15, 446], '#3a5450'); K.poly(g, [x - 21, 446, x - 18, 430, x + 18, 430, x + 21, 446], '#4c6a62'); }); // an upside-down stair hanging into view
     [420, 1340].forEach(function (x) { each(11, function (i) { K.poly(g, [x + i * 19, -4, x + i * 19, 12 + i * 11, x + 21 + i * 19, 12 + i * 11, x + 21 + i * 19, -4], '#142a2a'); }); K.line(g, [x + 6, 40, x + 206, 156], 3, '#142a2a'); }); } },
-  floor: function (g, W, r) { K.ground(g, W, r, 'slab', ['#e4e6b8', '#8a9a80', '#2c423e', '#2a3e3a']); each(20, function () { K.blob(g, r() * W, 10 + r() * 60, 20 + r() * 40, 2 + r() * 3, 'rgba(60,96,80,0.25)'); }); },
+  floor: function (g, W, r) { K.ground(g, W, r, 'slab', ['#b9bd94', '#76876f', '#2c423e', '#2a3e3a']); each(20, function () { K.blob(g, r() * W, 10 + r() * 60, 20 + r() * 40, 2 + r() * 3, 'rgba(60,96,80,0.25)'); }); },
   back: function (ctx, camX, t) { K.repeat(camX, 210, 0, 0.45, function (x, i) { var q = (t * 0.045 + K.h1(i)) % 1, y = 430 - q * 330; ctx.save(); ctx.globalAlpha = Math.sin(q * PI) * 0.75; ctx.translate(x + Math.sin(t * 0.5 + i) * 14, y); ctx.rotate(t * 0.25 + i * 2); var s = 5 + K.h1(i + 2) * 8; ctx.fillStyle = '#3a5a54'; if (i % 3) ctx.fillRect(-s, -s * 0.6, s * 2, s * 1.2); else { ctx.beginPath(); ctx.moveTo(-s, s); ctx.lineTo(0, -s); ctx.lineTo(s, s); ctx.fill(); } ctx.restore(); }); },
-  land: { w: 740, h: 440, live: function (ctx, x, y, t) { var a = 0.2 + 0.06 * Math.sin(t * 0.8), g = ctx.createLinearGradient(0, y - 210, 0, y); g.addColorStop(0, 'rgba(255,250,200,' + a + ')'); g.addColorStop(1, 'rgba(255,250,200,' + a * 1.9 + ')'); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.3; for (var k = 1; k < 5; k++) K.poly(ctx, [x - 4 * k, y - 205, x + 4 * k, y - 205, x + 27 * k, y - 38, x - 27 * k, y - 38], g); ctx.restore(); }, paint: function (g, r) { g.save(); g.translate(0, -440); g.scale(1, -1); [[-250, 58, 110], [-160, 72, 150], [160, 72, 146], [250, 58, 100]].forEach(function (q) { spire(g, q[0], 4, q[1], q[2], '#1c3634', '#ffe88a', r, true); }); K.poly(g, [-104, 4, -96, -96, -56, -120, 56, -120, 96, -96, 104, 4], '#142a2a'); K.poly(g, [-60, -118, -30, -160, 0, -226, 30, -160, 60, -118], '#142a2a'); [-70, -35, 35, 70].forEach(function (x) { K.arch(g, x, -20, 17, 58); g.fillStyle = '#ffe88a'; g.fill(); }); g.beginPath(); g.arc(0, -84, 25, 0, TAU); g.fillStyle = '#fff2ac'; g.fill(); each(8, function (i) { var a = i * PI / 4; K.line(g, [0, -84, Math.cos(a) * 25, -84 + Math.sin(a) * 25], 2, '#142a2a'); }); g.restore(); K.poly(g, [-150, 3, -124, -20, -92, -20, -84, -36, 84, -36, 92, -20, 124, -20, 150, 3], '#5e7c70'); K.poly(g, [-84, -36, 84, -36, 78, -42, -78, -42], '#d8dcae'); } },
-  lights: [{ every: 720, x: 300, y: 250, r: 280, c: 'candle', i: 0.5 }], wx: [['dust', 22, '80,110,96', 1.6], ['motes', 18, '255,252,200', 1.3]] });
+  land: { w: 740, h: 440, live: function (ctx, x, y, t) { var a = 0.13 + 0.04 * Math.sin(t * 0.8), g = ctx.createLinearGradient(0, y - 210, 0, y); g.addColorStop(0, 'rgba(255,250,200,' + a + ')'); g.addColorStop(1, 'rgba(255,250,200,' + a * 1.9 + ')'); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.3; for (var k = 1; k < 5; k++) K.poly(ctx, [x - 4 * k, y - 205, x + 4 * k, y - 205, x + 27 * k, y - 38, x - 27 * k, y - 38], g); ctx.restore(); }, paint: function (g, r) { g.save(); g.translate(0, -440); g.scale(1, -1); [[-250, 58, 110], [-160, 72, 150], [160, 72, 146], [250, 58, 100]].forEach(function (q) { spire(g, q[0], 4, q[1], q[2], '#1c3634', '#ffe88a', r, true); }); K.poly(g, [-104, 4, -96, -96, -56, -120, 56, -120, 96, -96, 104, 4], '#142a2a'); K.poly(g, [-60, -118, -30, -160, 0, -226, 30, -160, 60, -118], '#142a2a'); [-70, -35, 35, 70].forEach(function (x) { K.arch(g, x, -20, 17, 58); g.fillStyle = '#ffe88a'; g.fill(); }); g.beginPath(); g.arc(0, -84, 25, 0, TAU); g.fillStyle = '#fff2ac'; g.fill(); each(8, function (i) { var a = i * PI / 4; K.line(g, [0, -84, Math.cos(a) * 25, -84 + Math.sin(a) * 25], 2, '#142a2a'); }); g.restore(); K.poly(g, [-150, 3, -124, -20, -92, -20, -84, -36, 84, -36, 92, -20, 124, -20, 150, 3], '#5e7c70'); K.poly(g, [-84, -36, 84, -36, 78, -42, -78, -42], '#d8dcae'); } },
+  lights: [{ every: 720, x: 300, y: 250, r: 280, c: 'candle', i: 0.28 }], wx: [['dust', 22, '80,110,96', 1.6], ['motes', 18, '255,252,200', 1.3]] });
 /* ================================================================ 46 — clockwork abyss */
 S.add(46, { id: 'clockwork', name: 'The Engine of Last Hours', blurb: 'Every tooth of it was somebody’s tomorrow', props: ['cage', 'spike_rack', 'candelabra', 'cage'], amb: '#1c3a28', dark: 0.38,
   sky: function (g, W, H, r) { K.fillLin(g, W, 0, H, '#04140e', '#0e3c2a', '#2a7a4c'); K.halo(g, 520, 240, 340, '120,255,150', 0.35); each(5, function (i) { gear(g, 90 + i * 215, 70 + (i % 2) * 260, 96 + (i % 3) * 24, 22, i, '#0c2c20', '#12402c'); }); },
@@ -21558,7 +21564,7 @@ function ribs(g, x, w, y0, t, c, bone, r) { g.lineWidth = t * 1.6; g.strokeStyle
 /* ================================================================ 48 — the pale void */
 var INK = '#15131a';
 S.add(48, { id: 'pale_void', name: 'The Page Before the Word', blurb: 'Nothing has been written here yet but you', props: ['gravestone', 'cage', 'spike_rack'], sparse: 3, amb: '#b8b4b0', dark: 0.2,
-  sky: function (g, W, H, r) { K.fillLin(g, W, 0, H, '#f6f4ef', '#fbfaf7', '#ecebe8'); each(7, function () { var x = r() * W, y = r() * 300; for (var i = 0; i < 10; i++) K.blob(g, x + (r() - 0.5) * 160, y + (r() - 0.5) * 60, 20 + r() * 60, 10 + r() * 26, 'rgba(90,90,104,0.03)'); }); g.lineWidth = 11; g.strokeStyle = 'rgba(26,24,32,0.85)'; g.beginPath(); g.arc(690, 150, 74, 0.5, 6.1); g.stroke(); g.lineWidth = 4; g.beginPath(); g.arc(692, 151, 82, 2.4, 5.2); g.stroke(); },
+  sky: function (g, W, H, r) { K.fillLin(g, W, 0, H, '#dcd9d3', '#dedcd7', '#c9c7c4'); each(7, function () { var x = r() * W, y = r() * 300; for (var i = 0; i < 10; i++) K.blob(g, x + (r() - 0.5) * 160, y + (r() - 0.5) * 60, 20 + r() * 60, 10 + r() * 26, 'rgba(90,90,104,0.03)'); }); g.lineWidth = 11; g.strokeStyle = 'rgba(26,24,32,0.85)'; g.beginPath(); g.arc(690, 150, 74, 0.5, 6.1); g.stroke(); g.lineWidth = 4; g.beginPath(); g.arc(692, 151, 82, 2.4, 5.2); g.stroke(); },
   far: { fog: '244,243,240', fogA: 0.55, grain: 0.15, paint: function (g, W, r) { each(6, function (i) { inkHill(g, i * W / 6 + r() * 60, 446, 130 + r() * 70, 110 + r() * 130, r, 'rgba(120,120,134,0.5)'); }); } },
   mid: { fog: '240,239,236', fogA: 0.35, grain: 0.2, paint: function (g, W, r) { [150, 720, 1260].forEach(function (x, i) { K.tree(g, x, 440, 250 + i * 26, r, '#4c4a56', 'dead'); }); each(4, function (i) { var x = i * W / 4 + 330; K.poly(g, [x - 6, 440, x - 5, 250, x + 5, 250, x + 6, 440], '#5a5864'); K.poly(g, [x + 38, 440, x + 39, 250, x + 48, 250, x + 50, 440], '#5a5864'); K.line(g, [x - 24, 250, x + 22, 242, x + 68, 252], 9, '#5a5864'); K.line(g, [x - 12, 276, x + 56, 276], 5, '#5a5864'); }); } },
   near: { grain: 0.15, paint: function (g, W, r) { each(90, function () { var x = r() * W, l = 10 + r() * 34, b = (r() - 0.4) * 26; K.line(g, [x, 444, x + b * 0.3, 440 - l * 0.6, x + b, 440 - l], 0.8 + r() * 1.4, INK); }); K.tree(g, 380, 444, 330, r, INK, 'willow'); [1090, 1560].forEach(function (x, i) { K.line(g, [x, 444, x + 4, 250], 6, INK); K.line(g, [x - 38, 290, x + 42, 284], 5, INK); K.poly(g, [x - 32, 292, x - 38, 350 + r() * 10, x - 24, 336, x - 14, 368, x - 4, 338, x + 12, 372, x + 20, 336, x + 36, 354, x + 34, 288], INK); K.blob(g, x + 3, 262, 13, 15, INK); }); } },
@@ -21648,7 +21654,7 @@ function throne(g, r) {
      k.rng(seed), k.lerp, k.clamp, k.ease (smoothstep), k.sin
    p = pose, all smooth, so nothing pops between states:
      p.t time   p.br breath -1..1   p.walk 0..1   p.ph stride phase (radians, grows with distance)   p.wind 0..1 wind-up before a blow
-     p.hit 0..1 the blow itself (fast to 1, slow back)   p.roar p.cast p.charge p.hurt 0..1   p.dead 0..1 collapse   p.hp 1..0   p.rage 0/1 below half */
+     p.hit 0..1 the blow itself (fast to 1, slow back)   p.roar p.cast p.charge p.hurt p.stun 0..1 (react() already poses hurt and stun)   p.dead 0..1 collapse   p.hp 1..0   p.rage 0/1 below half */
 (function () {
 'use strict';
 var A = window.ART; if (!A) return;
@@ -21745,42 +21751,69 @@ var GC = {};
 function glowC(c, solid) { var id = c + (solid ? 's' : ''), s = GC[id]; if (s) return s; s = mk(64, 64); var g = s.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(' + c + ',' + (solid ? 0.85 : 1) + ')'); gr.addColorStop(solid ? 0.55 : 0.22, 'rgba(' + c + ',' + (solid ? 0.5 : 0.5) + ')'); if (!solid) gr.addColorStop(0.5, 'rgba(' + c + ',0.15)'); gr.addColorStop(1, 'rgba(' + c + ',0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return GC[id] = s; }
 
 /* ---------------- pose: one set of smooth numbers per live boss ---------------- */
-var NAMES = ['walk', 'wind', 'roar', 'cast', 'charge', 'hurt'], RATE = { walk: 6, wind: 5.5, roar: 9, cast: 8, charge: 10, hurt: 22 }, LIVE = null;
+var NAMES = ['walk', 'wind', 'roar', 'cast', 'charge', 'hurt'], RATE = { walk: 6, wind: 5.5, roar: 9, cast: 8, charge: 10, hurt: 30 }, LIVE = null;
 function now() { return performance.now() / 1000; }
-function target(st, el) {
+var BLOW = null;   // the last real blow, told by game.js bossFlinch: { t, w 0..1, dir 1 from the front | -1 from behind }
+function target(st, el, fa) {
   var q = { walk: 0, wind: 0, roar: 0, cast: 0, charge: 0, hurt: 0 };
-  if (st === 'walk') q.walk = 1; else if (st === 'windup') q.wind = 1; else if (st === 'roar') q.roar = 1; else if (st === 'cast') q.cast = 1; else if (st === 'charge') { q.charge = 1; q.walk = 1; } else if (st === 'hurt') q.hurt = Math.exp(-el * 5);
+  if (st === 'walk') q.walk = 1; else if (st === 'windup') q.wind = 1; else if (st === 'roar') q.roar = 1; else if (st === 'cast') q.cast = 1; else if (st === 'charge') { q.charge = 1; q.walk = 1; } else if (st === 'hurt') q.hurt = Math.exp(-Math.max(0, el - 0.05) * 6) * (fa == null ? 1 : fa);
   return q;
 }
 function hitOf(el) { return el < 0.13 ? Math.pow(el / 0.13, 2) : 1 - ease((el - 0.3) / 0.45); }
 function pose(L, x, st, t, hp) {
   var tn = now(), fix = A.CREATURE_ELAPSED, p, i, n;
   if (fix != null) {   // codex, tests: a still of that moment
-    p = { x: x, ph: st === 'walk' || st === 'charge' ? fix * 6 : 0, hit: st === 'slam' ? hitOf(fix) : 0, dead: st === 'dead' ? clamp(fix / (L.fall || 0.95), 0, 1) : 0 }; var T = target(st, fix); for (i = 0; i < 6; i++) p[NAMES[i]] = T[NAMES[i]] * ease(fix / 0.25);
+    p = { x: x, stun: st === 'stun' ? ease(fix / 0.25) : 0, ph: st === 'walk' || st === 'charge' ? fix * 6 : 0, hit: st === 'slam' ? hitOf(fix) : 0, dead: st === 'dead' ? clamp(fix / (L.fall || 0.95), 0, 1) : 0 }; var T = target(st, fix); for (i = 0; i < 6; i++) p[NAMES[i]] = T[NAMES[i]] * ease(fix / (NAMES[i] === 'hurt' ? 0.06 : 0.25));
   } else {
-    p = LIVE; if (!p || p.look !== L.id || tn - p.seen > 0.6) p = LIVE = { look: L.id, x: x, ph: 0, walk: 0, wind: 0, roar: 0, cast: 0, charge: 0, hurt: 0, hit: 0, dead: 0, st: st, t0: tn, seen: tn };
-    var dt = Math.min(0.05, tn - p.seen); p.seen = tn; if (p.st !== st) { p.st = st; p.t0 = tn; }
-    var el = tn - p.t0, G = target(st, el), dx = Math.abs(x - p.x); p.x = x; if (dx < 60) p.ph += dx * 0.052;
+    p = LIVE; if (!p || p.look !== L.id || tn - p.seen > 0.6) p = LIVE = { look: L.id, x: x, ph: 0, walk: 0, wind: 0, roar: 0, cast: 0, charge: 0, hurt: 0, stun: 0, tired: 0, fa: 0, fd: 1, hit: 0, dead: 0, st: st, t0: tn, seen: tn };
+    var dt = Math.min(0.05, tn - p.seen); p.seen = tn; if (p.st !== st) { if (st === 'hurt') { var bl = BLOW && tn - BLOW.t < 0.25 ? BLOW : null; p.fa = bl ? bl.w * (1 - 0.7 * p.tired) : 0; p.fd = bl ? bl.dir : 1; if (bl) p.tired = 1; } p.st = st; p.t0 = tn; }
+    p.tired = Math.max(0, p.tired - dt / 1.5);   // blow after blow it braces itself: no rattling
+    var el = tn - p.t0, G = target(st, el, p.fa), dx = Math.abs(x - p.x); p.x = x; if (dx < 60) p.ph += dx * 0.052;
     for (i = 0; i < 6; i++) { n = NAMES[i]; p[n] += (G[n] - p[n]) * (1 - Math.exp(-dt * (n === 'wind' && st === 'slam' ? 30 : RATE[n]))); }
+    p.stun += ((st === 'stun' ? 1 : 0) - p.stun) * (1 - Math.exp(-dt * 11));
     p.hit = st === 'slam' ? hitOf(el) : Math.max(0, p.hit - dt * 3); p.dead = st === 'dead' ? clamp(el / (L.fall || 0.95), 0, 1) : 0;
   }
   p.t = t; p.br = Math.sin(t * 1.7); p.hp = hp == null ? 1 : hp; p.rage = p.hp < 0.5 ? 1 : 0; return p;
 }
+/* run 31: how every guardian takes a blow. Flinch (hurt): feet planted, the body thrown back, arms and head flung up by borrowing a
+   part of the look's own wind-up and roar. Stun (after running into a wall): sagging, swaying, breathing hard, motes circling the
+   head, so the opening to strike can be seen. react() returns the pose the look paints; the live pose itself is not changed. */
+function react(g, L, p) {
+  var h = p.hurt * (1 - p.dead), fd = p.fd || 1, s = p.stun * (1 - p.dead), q, n; if (h < 0.02 && s < 0.02) return p;
+  var sw = Math.sin(p.t * 4.6) * 0.055 * s, tall = L.w > L.h * 1.25 ? 0.6 : 1;   // long low bodies slide back rather than tip
+  g.transform(1 + 0.03 * h + 0.03 * s, 0, (0.21 * h * tall * fd - 0.07 * s + sw), 1 - 0.06 * h - 0.07 * s - 0.012 * s * Math.sin(p.t * 6.5), (-5 * h - 10 * h * (1 - tall)) * fd, 0);
+  q = {}; for (n in p) q[n] = p[n];
+  q.wind = Math.max(p.wind, 0.42 * h * (1 - p.hit)); q.roar = Math.max(p.roar, 0.3 * h); q.hit = Math.max(p.hit, 0.1 * s); q.br = p.br * (1 - s) + s * Math.sin(p.t * 6.5) * 2.2;
+  return q;
+}
+function daze(L, p) {
+  var H = L.crown || { x: L.w * 0.1, y: -L.h * 0.9 }, i, c = L.glow || '255,200,120', r = clamp(L.w * 0.2, 30, 46);
+  for (i = 0; i < 5; i++) { var a = p.t * 4.2 + i * TAU / 5, f = 0.6 + 0.4 * Math.sin(a), x = H.x + 8 + Math.cos(a) * r, y = H.y + 4 + Math.sin(a) * r * 0.28; K.glow(x, y, 15 * f, c, 0.8 * p.stun * f); K.glow(x, y, 5.5 * f, '255,250,235', p.stun); }
+}
+function crownOf(L) {   // where the top of the head is (front half of the figure), measured once from a small still
+  var c = mk(120, 100), g = c.getContext('2d', { willReadFrequently: true }), e = A.CREATURE_ELAPSED, S = 0.3, d, x, y, n = 0, sx = 0;
+  g.setTransform(1, 0, 0, 1, 45, 98); A.CREATURE_ELAPSED = 1; try { draw(g, L, 0, 0, 1, 'idle', 1, 1, S); } catch (er) { } A.CREATURE_ELAPSED = e;
+  try { d = g.getImageData(0, 0, 120, 100).data; } catch (er) { return null; }
+  for (y = 0; y < 98; y++) { for (x = 42; x < 42 + L.w * 0.5 * S + 3; x++) if (d[(y * 120 + x) * 4 + 3] > 190) { n++; sx += x; } if (n > 3) return { x: (sx / n - 45) / S, y: (y - 98) / S }; }
+  return null;
+}
 function draw(ctx, L, x, y, facing, st, t, hp, sc) {
   var sg = K.g, sc0 = CUR, st0 = K.t; CUR = L; K.g = ctx; K.t = t; ctx.save(); ctx.translate(x, y); ctx.scale((facing < 0 ? -1 : 1) * sc, sc); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  try { var p = pose(L, x, st, t, hp); if (p.hurt > 0.02) ctx.translate(-7 * p.hurt, 0); L.draw(K, p); if (p.hurt > 0.45 && st === 'hurt') { /* the blow reads through the recoil, no red wash */ } }
+  try { var p = pose(L, x, st, t, hp); L.draw(K, react(ctx, L, p)); if (p.stun > 0.05 && !p.dead) daze(L, p); }
   finally { ctx.restore(); K.g = sg; CUR = sc0; K.t = st0; }
 }
 var drawBoss0 = A.drawBoss;
 A.drawBoss = function (ctx, x, y, facing, state, t, hpFrac, kind, variant) {
-  var L = variant && variant.look != null && LOOKS[variant.look]; if (!L) return drawBoss0.apply(this, arguments);
+  var L = variant && variant.look != null && LOOKS[variant.look]; if (!L) return drawBoss0.call(this, ctx, x, y, facing, state === 'stun' ? 'hurt' : state, t, hpFrac, kind, variant);
   draw(ctx, L, x, y, facing, state, t || 0, hpFrac, (variant.scale || 1) * (L.s || 1));
 };
 var pre = A.prebakeCreatures;
 window.BOSSKIT = {
   look: function (id, L) { L.id = String(id); LOOKS[L.id] = L; }, get: function (id) { return id == null ? null : LOOKS[id] || null; }, ids: function () { return Object.keys(LOOKS); }, draw: draw, stats: function () { return { parts: Object.keys(PARTS).length, px: PX }; },
   // bake one look ahead of its fight; other looks' parts are dropped (only one guardian lives in a level)
-  ready: function (id) { var L = LOOKS[id]; if (!L) return; for (var q in PARTS) if (q.indexOf(L.id + '|') !== 0) { PX -= PARTS[q].c.width * PARTS[q].c.height; delete PARTS[q]; } var c = mk(8, 8), g = c.getContext('2d'), e = A.CREATURE_ELAPSED; ['idle', 'walk', 'windup', 'slam', 'roar', 'cast', 'charge', 'dead'].forEach(function (s) { A.CREATURE_ELAPSED = 0.4; try { draw(g, L, 0, 0, 1, s, 1, 1, 1); } catch (er) { } }); A.CREATURE_ELAPSED = e; }
+  live: function () { return LIVE; },   // dev tools
+  flinch: function (w, dir) { BLOW = { t: now(), w: w, dir: dir < 0 ? -1 : 1 }; },   // a real blow landed (game.js bossFlinch)
+  ready: function (id) { var L = LOOKS[id]; if (!L) return; for (var q in PARTS) if (q.indexOf(L.id + '|') !== 0) { PX -= PARTS[q].c.width * PARTS[q].c.height; delete PARTS[q]; } var c = mk(8, 8), g = c.getContext('2d'), e = A.CREATURE_ELAPSED; ['idle', 'walk', 'windup', 'slam', 'roar', 'cast', 'charge', 'dead'].forEach(function (s) { A.CREATURE_ELAPSED = 0.4; try { draw(g, L, 0, 0, 1, s, 1, 1, 1); } catch (er) { } }); A.CREATURE_ELAPSED = e; if (L.crown === undefined) L.crown = crownOf(L); }
 };
 })();
 </script>
@@ -21789,8 +21822,7 @@ window.BOSSKIT = {
 (function () {
 'use strict';
 var KIT = window.BOSSKIT; if (!KIT) return;
-// every guardian here flinches the same way: feet planted, the body thrown back and squashed a little
-var B = { look: function (id, o) { var dr = o.draw; o.draw = function (k, p) { var h = p.hurt * (1 - p.dead); if (h > 0.02) k.g.transform(1 + 0.03 * h, 0, 0.2 * h, 1 - 0.06 * h, 0, 0); dr(k, p); }; return KIT.look(id, o); } };
+var B = KIT;   // the flinch lives in bosskit.js react() since run 31
 var PI = Math.PI, sin = Math.sin, cos = Math.cos, max = Math.max;
 // body frame: rotate local points about (hx,hy)
 function frame(hx, hy, a) { var c = cos(a), s = sin(a); return function (x, y) { return [hx + x * c - y * s, hy + x * s + y * c]; }; }
@@ -22173,7 +22205,7 @@ B.look(12, { name: 'Myrrow', epithet: 'the Drinking Colossus', w: 235, h: 262, e
   } });
 
 /* 13 — THE FERRYMAN */
-B.look(13, { name: 'Oarlan', epithet: 'Ferryman of the Black Lake', w: 240, h: 255, enter: 'walk', fall: 0.95, glow: '150,220,255', rim: '150,205,255',
+B.look(13, { crown: { x: 14, y: -178 }, name: 'Oarlan', epithet: 'Ferryman of the Black Lake', w: 240, h: 255, enter: 'walk', fall: 0.95, glow: '150,220,255', rim: '150,205,255',
   lore: 'He was paid one coin to row until the far shore. There is no far shore.',
   draw: function (k, p) {
     var d = k.ease(p.dead), t = p.t, up = p.wind * (1 - p.hit), cr = p.hit, w = p.walk, A = 1 - d;
@@ -22781,7 +22813,7 @@ B.look(31, { name: 'Hjolmgar', epithet: 'Who Carries the Last Chapel', w: 250, h
   } });
 
 /* 32 — THE ICE MANTIS: you can see the last meal through her. */
-B.look(32, { name: 'Sisgrael', epithet: 'the Praying Winter', w: 230, h: 252, enter: 'drop', fall: 0.85, glow: '120,225,255', rim: '215,250,255', lore: 'The monks thought she had come to pray with them. She had come to the monks.',
+B.look(32, { name: 'Sisgrael', epithet: 'the Praying Winter', s: 1.24, w: 230, h: 200, enter: 'drop', fall: 0.85, glow: '120,225,255', rim: '215,250,255', lore: 'The monks thought she had come to pray with them. She had come to the monks.',
   draw: function (k, p) {
     var t = p.t, d = k.ease(p.dead), up = p.wind * (1 - p.hit), i, g = k.g;
     var y = -84 - p.br * 2 - 10 * up + 20 * p.hit - 8 * p.roar + 52 * d + 3 * sin(t * 2.2), L = -0.98 + 0.05 * sin(t * 1.1) - 0.2 * up + 0.5 * p.hit + 0.34 * p.charge - 0.14 * p.roar + 0.8 * d;
@@ -24988,6 +25020,8 @@ B.look(50, { s: 0.9, name: 'Ozrakar', epithet: 'the Last Evil', w: 240, h: 285, 
  *        unknown names fall back to 'hit'.
  *   AUDIO.music(track)                  'hub','town','select','act1'..'act5','boss','victory','defeat', null = stop. Crossfades.
  *                                       run 21: 'boss2'..'boss5' = the guardian themes of acts 2-5 ('boss' is act 1's).
+ *                                       run 32: 'act3@24' / 'boss3@24' = the same music in the place of level 24 (PLACES: its own ambience,
+ *                                       events, room, key and tempo). AUDIO.ambient(kind, delay, vol, pan) plays one sound of a place.
  *   AUDIO.setVolume({master, music, sfx})  or  AUDIO.setVolume('music', 0.5)   0..1, persisted   AUDIO.getVolume()
  *   AUDIO.mute(bool)  AUDIO.isMuted()   persisted (localStorage 'cryptOfAsh.audio'; also honours 'cryptOfAsh.muted')
  *   AUDIO.duck(amount, seconds)         sidechain-style dip of the music (fast attack, hold, smooth release); big SFX
@@ -25399,6 +25433,142 @@ B.look(50, { s: 0.9, name: 'Ozrakar', epithet: 'the Last Evil', w: 240, h: 285, 
       var sr = 22050, n = sr * 12, a = brownArr(n, rng), i; filt(a, 'lp', 90, 0.7, sr); filt(a, 'hp', 25, 0.7, sr);
       var sw = smoothRand(n, 0.25, sr, rng); for (i = 0; i < n; i++) a[i] *= 0.35 + 0.65 * sw[i];
       return { data: normalize(makeLoop(a, sr, 2), 0.8), sr: sr };
+    },
+    // --- run 32: the sounds of single places (PLACES below). Loops first, then one-shot events (m = 0..2 variants) ---
+    rain: function (m, rng) { // steady rain on stone: soft hiss, near drops ticking
+      var sr = 22050, n = sr * 9, a = pinkArr(n, rng), i, k; filt(a, 'hp', 700, 0.6, sr); filt(a, 'lp', 5200, 0.5, sr);
+      var sw = smoothRand(n, 0.4, sr, rng); for (i = 0; i < n; i++) a[i] *= 0.75 + 0.35 * sw[i];
+      for (k = 0; k < 420; k++) { var s0 = (rng() * (n - 900)) | 0, f = 6.2832 * (900 + rng() * 2600) / sr, amp = Math.pow(rng(), 2) * 0.5; for (i = 0; i < 260; i++) a[s0 + i] += Math.sin(f * i) * amp * Math.exp(-i / 45); }
+      return { data: normalize(makeLoop(a, sr, 1.2), 0.6), sr: sr };
+    },
+    sea: function (m, rng) { // waves rolling in and drawing back over shingle
+      var sr = 22050, n = sr * 14, a = pinkArr(n, rng), out = new Float32Array(n), i, co = bq('lp', 400, 0.6, sr), P = 6.5;
+      for (i = 0; i < n; i++) {
+        var u = (i / sr / P) % 1, w = u < 0.3 ? Math.pow(u / 0.3, 2) : Math.exp(-(u - 0.3) * 4.2), u2 = (i / sr / 4.33 + 0.4) % 1, w2 = u2 < 0.35 ? u2 / 0.35 : Math.exp(-(u2 - 0.35) * 5);
+        if ((i & 63) === 0) { var nc = bq('lp', 260 + 2600 * w + 700 * w2, 0.6, sr); for (var q = 0; q < 5; q++) co[q] = nc[q]; }
+        out[i] = bqRun(co, a[i]) * (0.18 + 0.9 * w + 0.35 * w2);
+      }
+      return { data: normalize(makeLoop(out, sr, 1), 0.7), sr: sr };
+    },
+    deep: function (m, rng) { // under water: a slow pressing hum and muffled currents
+      var sr = 22050, n = sr * 12, a = brownArr(n, rng), i, p1 = 0, p2 = 0, c = smoothRand(n, 0.3, sr, rng), d = smoothRand(n, 0.5, sr, rng); filt(a, 'lp', 520, 0.7, sr);
+      for (i = 0; i < n; i++) { p1 += (58 + 5 * c[i]) / sr; p2 += (87 + 7 * d[i]) / sr; a[i] = a[i] * (0.5 + 0.7 * d[i]) + (Math.sin(6.2832 * p1) * 0.07 + Math.sin(6.2832 * p2) * 0.05 + Math.sin(18.85 * p2) * 0.02) * (0.3 + 0.7 * c[i]); }
+      return { data: normalize(makeLoop(a, sr, 2), 0.75), sr: sr };
+    },
+    leaves: function (m, rng) { // dry leaves and grass stirred by the wind
+      var sr = 22050, n = sr * 10, a = whiteArr(n, rng), sw = smoothRand(n, 0.6, sr, rng), fl = smoothRand(n, 22, sr, rng), i; filt(a, 'bp', 3300, 0.7, sr);
+      for (i = 0; i < n; i++) a[i] *= (0.06 + sw[i] * sw[i]) * (0.35 + 0.65 * fl[i] * fl[i]);
+      filt(a, 'lp', 5200, 0.6, sr); return { data: normalize(makeLoop(a, sr, 1.5), 0.6), sr: sr };
+    },
+    night: function (m, rng) { // crickets, some near, some far
+      var sr = 22050, n = sr * 10, a = new Float32Array(n), i, k;
+      for (k = 0; k < 5; k++) {
+        var f = 6.2832 * (2700 + rng() * 1300) / sr, t0 = rng() * 0.8, gap = 0.62 + rng() * 0.7, amp = [1, 0.6, 0.4, 0.3, 0.22][k];
+        while (t0 < 9.6) { if (rng() < 0.82) for (var c = 0; c < 3; c++) { var s0 = ((t0 + c * 0.034) * sr) | 0; for (i = 0; i < 460 && s0 + i < n; i++) a[s0 + i] += Math.sin(f * i) * amp * Math.pow(Math.sin(Math.PI * i / 460), 2); } t0 += gap * (0.9 + rng() * 0.25); }
+      }
+      return { data: normalize(makeLoop(a, sr, 0.6), 0.55), sr: sr };
+    },
+    gears: function (m, rng) { // a great clockwork: 2 beats per second, teeth between, a slow groan under it (10 s, whole beats)
+      var sr = 22050, L = sr * 10, a = new Float32Array(L), i, k, ph = 0;
+      function hit(t, f, g, d) { var s0 = (t * sr) | 0, w = 6.2832 * f / sr, w2 = w * 2.71; for (i = 0; i < d * sr * 6; i++) { var e = Math.exp(-i / (d * sr)); a[(s0 + i) % L] += (Math.sin(w * i) + 0.5 * Math.sin(w2 * i) + (i < 60 ? (rng() * 2 - 1) * 1.2 : 0)) * g * e; } }
+      for (k = 0; k < 20; k++) hit(k * 0.5, k % 2 ? 640 : 480, 0.5, 0.022); for (k = 0; k < 80; k++) hit(k * 0.125 + 0.06, 1500 + 260 * (k % 3), 0.09, 0.008); for (k = 0; k < 5; k++) hit(k * 2 + 0.02, 130, 0.8, 0.12);
+      for (i = 0; i < L; i++) { ph += 41 / sr; a[i] += ((ph % 1) * 2 - 1) * 0.05 * (1 + Math.sin(6.2832 * i / sr * 0.5)); }
+      filt(a, 'lp', 3600, 0.6, sr); return { data: normalize(a, 0.7), sr: sr };
+    },
+    bellows: function (m, rng) { // a furnace breathing in and out (whole breaths, loops)
+      var sr = 22050, n = sr * 12, a = pinkArr(n, rng), out = new Float32Array(n), i, co = bq('lp', 300, 0.8, sr);
+      for (i = 0; i < n; i++) { var u = (i / sr / 3) % 1, w = u < 0.55 ? Math.pow(Math.sin(Math.PI * u / 0.55), 1.5) : 0.35 * Math.pow(Math.sin(Math.PI * (u - 0.55) / 0.45), 2); if ((i & 63) === 0) { var nc = bq('lp', 140 + 900 * w, 0.9, sr); for (var q = 0; q < 5; q++) co[q] = nc[q]; } out[i] = bqRun(co, a[i]) * (0.12 + w); }
+      return { data: normalize(out, 0.75), sr: sr };
+    },
+    shimmer: function (m, rng) { // thin glassy air: high partials fading in and out
+      var sr = 22050, n = sr * 12, a = new Float32Array(n), i, k, F = [1174, 1568, 1761, 2349, 2637, 3520];
+      for (k = 0; k < 6; k++) { var c = smoothRand(n, 0.45, sr, rng), w = 6.2832 * F[k] * (1 + (rng() - 0.5) * 0.006) / sr, w2 = w * 1.0016, g = 1 / (1 + k * 0.45); for (i = 0; i < n; i++) { var e = c[i] * c[i] * c[i]; a[i] += (Math.sin(w * i) + Math.sin(w2 * i)) * e * g * 0.3; } }
+      return { data: normalize(makeLoop(a, sr, 2), 0.5), sr: sr };
+    },
+    sand: function (m, rng) { // sand or dry snow hissing over the ground
+      var sr = 22050, n = sr * 11, a = whiteArr(n, rng), c1 = smoothRand(n, 0.5, sr, rng), c2 = smoothRand(n, 3, sr, rng), i, co = bq('bp', 2000, 0.8, sr);
+      for (i = 0; i < n; i++) { if ((i & 63) === 0) { var nc = bq('bp', 1500 + 2400 * c1[i], 0.8, sr); for (var q = 0; q < 5; q++) co[q] = nc[q]; } a[i] = bqRun(co, a[i]) * (0.08 + 0.92 * c1[i] * c1[i]) * (0.65 + 0.35 * c2[i]); }
+      return { data: normalize(makeLoop(a, sr, 1.5), 0.6), sr: sr };
+    },
+    flesh: function (m, rng) { // the walls are alive: a slow wet pulse and breath (whole beats, loops)
+      var sr = 22050, L = sr * 9, a = new Float32Array(L), br = pinkArr(L, rng), i, k; filt(br, 'lp', 700, 0.7, sr);
+      for (i = 0; i < L; i++) a[i] = br[i] * 0.35 * Math.pow(Math.sin(Math.PI * i / sr / 4.5), 2);
+      for (k = 0; k < 6; k++) [[0, 1], [0.3, 0.6]].forEach(function (b) { var s0 = ((k * 1.5 + b[0]) * sr) | 0, ph = 0; for (var j = 0; j < 7000; j++) { var t = j / sr; ph += (44 + 40 * Math.exp(-t / 0.04)) / sr; a[(s0 + j) % L] += Math.sin(6.2832 * ph) * b[1] * Math.min(1, t / 0.012) * Math.exp(-t / 0.09); } });
+      for (k = 0; k < 26; k++) { var s1 = (rng() * L) | 0, f0 = 160 + rng() * 260, p = 0, am = 0.08 + rng() * 0.16; for (i = 0; i < 2600; i++) { var tt = i / sr; p += f0 * (1 + 5 * tt) / sr; a[(s1 + i) % L] += Math.sin(6.2832 * p) * am * Math.exp(-tt / 0.035) * Math.min(1, i / 60); } }
+      return { data: normalize(a, 0.75), sr: sr };
+    },
+    thunder: function (m, rng) { // a rolling peal: crack (nearest variant), then the long grumble
+      var sr = 22050, dur = 5.5, n = (sr * dur) | 0, a = brownArr(n, rng), out = new Float32Array(n), roll = smoothRand(n, 7, sr, rng), i, co = bq('lp', 300, 0.7, sr), cr = whiteArr((sr * 0.5) | 0, rng);
+      for (i = 0; i < n; i++) { var t = i / sr, w = Math.min(1, t / 0.06) * Math.exp(-t / 1.5); if ((i & 63) === 0) { var nc = bq('lp', 150 + (m ? 700 : 1300) * Math.exp(-t / 0.7), 0.7, sr); for (var q = 0; q < 5; q++) co[q] = nc[q]; } out[i] = bqRun(co, a[i]) * w * (0.3 + 1.1 * roll[i]) * 3; }
+      if (!m) { filt(cr, 'bp', 1500, 0.6, sr); for (i = 0; i < cr.length; i++) out[i] += cr[i] * 0.55 * Math.exp(-i / (sr * 0.07)) * (0.5 + roll[i * 3]); }
+      filt(out, 'hp', 32, 0.7, sr); return { data: fadeEnds(normalize(out, 0.85), sr, 0.004, 0.8), sr: sr };
+    },
+    crow: function (m, rng) { // two or three harsh caws, far off
+      var sr = 22050, cnt = 2 + (m % 2), n = (sr * (0.4 * cnt + 0.4)) | 0, src = new Float32Array(n), a = new Float32Array(n), i, c, k, base = [520, 455, 590][m % 3];
+      for (c = 0; c < cnt; c++) { var s0 = (c * (0.38 + rng() * 0.05) * sr) | 0, L = (sr * (0.24 + rng() * 0.06)) | 0, ph = 0; for (i = 0; i < L && s0 + i < n; i++) { var u = i / L; ph += base * (0.86 + 0.24 * Math.sin(Math.PI * Math.min(1, u * 1.5)) - 0.1 * u) * (1 + (rng() - 0.5) * 0.16) / sr; src[s0 + i] = ((ph % 1) * 2 - 1 + (rng() - 0.5) * 0.9) * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.6)), 0.8) * (0.7 + 0.3 * Math.sin(6.2832 * 62 * i / sr)) * (1 - c * 0.14); } }
+      [[1150, 4, 1], [1900, 5, 0.6], [3000, 6, 0.25]].forEach(function (F) { var co = bq('bp', F[0], F[1], sr); for (k = 0; k < n; k++) a[k] += bqRun(co, src[k]) * F[2]; });
+      return { data: fadeEnds(normalize(a, 0.7), sr, 0.004, 0.05), sr: sr };
+    },
+    owl: function (m, rng) { // hoo ... hoo-hoo
+      var sr = 16000, n = (sr * 2.3) | 0, a = new Float32Array(n), f = [330, 296, 370][m % 3], i;
+      [[0, 0.42, 1], [0.85, 0.2, 0.7], [1.15, 0.6, 1]].forEach(function (h) { var s0 = (h[0] * sr) | 0, L = (h[1] * sr) | 0, ph = 0; for (i = 0; i < L; i++) { var u = i / L; ph += f * (1 + 0.05 * Math.sin(Math.PI * u) - 0.05 * u) / sr; a[s0 + i] += (Math.sin(6.2832 * ph) + 0.12 * Math.sin(12.566 * ph) + (rng() - 0.5) * 0.08) * Math.pow(Math.sin(Math.PI * u), 0.7) * h[2]; } });
+      return { data: fadeEnds(normalize(a, 0.7), sr, 0.01, 0.1), sr: sr };
+    },
+    wolf: function (m, rng) { // a long howl that climbs, holds and falls
+      var sr = 16000, dur = 3.8, n = (sr * dur) | 0, a = new Float32Array(n), f0 = [340, 300, 385][m % 3], i, ph = 0, j = smoothRand(n, 6, sr, rng);
+      for (i = 0; i < n; i++) { var u = i / n, f = f0 * (u < 0.18 ? 0.72 + 0.42 * Math.sin(Math.PI / 2 * u / 0.18) : u < 0.7 ? 1.14 - 0.04 * (u - 0.18) : 1.12 - 0.5 * Math.pow((u - 0.7) / 0.3, 1.6)); ph += f * (1 + (j[i] - 0.5) * 0.02 + 0.006 * Math.sin(6.2832 * 5 * i / sr)) / sr; a[i] = (Math.sin(6.2832 * ph) + 0.34 * Math.sin(12.566 * ph) + 0.14 * Math.sin(18.85 * ph) + (rng() - 0.5) * 0.07) * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.75)), 0.8); }
+      return { data: fadeEnds(normalize(a, 0.7), sr, 0.02, 0.3), sr: sr };
+    },
+    creak: function (m, rng) { // old timber under load: stick-slip grains through a wooden body
+      var sr = 22050, dur = 1.5 + m * 0.35, n = (sr * dur) | 0, src = new Float32Array(n), a = new Float32Array(n), t = 0.02, i, k;
+      while (t < dur - 0.05) { var u = t / dur, amp = Math.sin(Math.PI * u) * (0.5 + rng() * 0.5), s0 = (t * sr) | 0; for (i = 0; i < 30 && s0 + i < n; i++) src[s0 + i] += (1 - i / 30) * amp * (rng() < 0.5 ? 1 : 0.6); t += (0.011 + 0.016 * Math.abs(Math.sin(u * (4 + m)))) * (0.85 + rng() * 0.3); }
+      [[260 + m * 40, 9, 1], [610, 11, 0.8], [1240, 12, 0.45], [2100, 10, 0.2]].forEach(function (F) { var co = bq('bp', F[0], F[1], sr); for (k = 0; k < n; k++) a[k] += bqRun(co, src[k]) * F[2]; });
+      return { data: fadeEnds(normalize(a, 0.7), sr, 0.01, 0.1), sr: sr };
+    },
+    ice: function (m, rng) { // a lake of ice cracking: the pitch falls away in a chirp, with echoes
+      var sr = 32000, dur = 1.9, n = (sr * dur) | 0, a = new Float32Array(n), i;
+      [[0, 1], [0.13 + rng() * 0.1, 0.45], [0.42 + rng() * 0.3, 0.5], [0.8 + rng() * 0.3, 0.2]].forEach(function (h) { var s0 = (h[0] * sr) | 0, ph = 0, top = 2200 + rng() * 1800; for (i = 0; s0 + i < n && i < sr * 0.9; i++) { var t = i / sr; ph += (150 + top * Math.exp(-t / 0.02) + 380 * Math.exp(-t / 0.16)) / sr; a[s0 + i] += (Math.sin(6.2832 * ph) + (rng() - 0.5) * 0.7 * Math.exp(-t / 0.006)) * h[1] * Math.exp(-t / 0.13); } });
+      return { data: fadeEnds(normalize(a, 0.75), sr, 0.001, 0.2), sr: sr };
+    },
+    hammer: function (m, rng) { // a far smith: three blows on an anvil
+      var sr = 32000, n = (sr * 2.6) | 0, a = new Float32Array(n), f = [820, 730, 940][m % 3], i;
+      [[0, 1], [0.62, 0.9], [1.24, 1]].forEach(function (h) { var s0 = (h[0] * sr) | 0; [1, 2.76, 4.1, 5.4].forEach(function (r, k) { var w = 6.2832 * f * r / sr, d = sr * (0.32 / (1 + k * 0.8)); if (f * r < sr * 0.4) for (i = 0; s0 + i < n && i < d * 5; i++) a[s0 + i] += Math.sin(w * i) * h[1] / (1 + k * 0.7) * Math.exp(-i / d); }); for (i = 0; i < 160; i++) a[s0 + i] += (rng() * 2 - 1) * 1.4 * h[1] * (1 - i / 160); });
+      filt(a, 'lp', 4800, 0.6, sr); return { data: fadeEnds(normalize(a, 0.7), sr, 0.001, 0.3), sr: sr };
+    },
+    clunk: function (m, rng) { // heavy iron: a gear or gate falling into its next tooth
+      var sr = 22050, n = (sr * 1.4) | 0, a = new Float32Array(n), i;
+      [[0, 1], [0.09, 0.5], [0.34 + m * 0.08, 0.8]].forEach(function (h) { var s0 = (h[0] * sr) | 0; [96, 187, 431, 902].forEach(function (f, k) { var w = 6.2832 * f * (1 + m * 0.07) / sr, d = sr * (0.13 / (1 + k * 0.6)); for (i = 0; s0 + i < n && i < d * 6; i++) a[s0 + i] += Math.sin(w * i) * h[1] / (1 + k * 0.5) * Math.exp(-i / d); }); for (i = 0; i < 260; i++) a[s0 + i] += (rng() * 2 - 1) * 0.8 * h[1] * (1 - i / 260); });
+      return { data: fadeEnds(normalize(a, 0.75), sr, 0.001, 0.2), sr: sr };
+    },
+    page: function (m, rng) { // a dry page turned by nobody
+      var sr = 22050, n = (sr * 0.85) | 0, a = whiteArr(n, rng), fl = smoothRand(n, 45, sr, rng), i, co = bq('bp', 2400, 0.8, sr);
+      for (i = 0; i < n; i++) { var u = i / n; if ((i & 63) === 0) { var nc = bq('bp', 1500 + 2600 * u + m * 200, 0.8, sr); for (var q = 0; q < 5; q++) co[q] = nc[q]; } a[i] = bqRun(co, a[i]) * (Math.pow(Math.sin(Math.PI * Math.pow(u, 0.6)), 2) * (0.25 + fl[i] * fl[i]) + (u > 0.8 && u < 0.86 ? 0.7 : 0)); }
+      return { data: fadeEnds(normalize(a, 0.6), sr, 0.01, 0.08), sr: sr };
+    },
+    glass: function (m, rng) { // splinters of glass or crystal chiming as they settle
+      var sr = 32000, dur = 2, n = (sr * dur) | 0, a = new Float32Array(n), i, c, cnt = 5 + m * 2;
+      for (c = 0; c < cnt; c++) { var s0 = (Math.pow(rng(), 1.5) * 1.1 * sr) | 0, f = 1700 + rng() * 3400, amp = 0.35 + rng() * 0.65; [1, 1.62, 2.41].forEach(function (r, k) { var w = 6.2832 * f * r / sr, d = sr * (0.16 / (k + 1)); if (f * r < sr * 0.4) for (i = 0; s0 + i < n && i < d * 6; i++) a[s0 + i] += Math.sin(w * i) * amp / (1 + k) * Math.exp(-i / d) * Math.min(1, i / 20); }); }
+      return { data: fadeEnds(normalize(a, 0.6), sr, 0.001, 0.2), sr: sr };
+    },
+    whisper: function (m, rng) { // voices without words, close to the ear
+      var sr = 22050, dur = 2.6, n = (sr * dur) | 0, src = whiteArr(n, rng), a = new Float32Array(n), syl = smoothRand(n, 7, sr, rng), v = smoothRand(n, 4, sr, rng), i, c1 = bq('bp', 900, 5, sr), c2 = bq('bp', 2400, 6, sr), q;
+      for (i = 0; i < n; i++) { if ((i & 63) === 0) { var n1 = bq('bp', 500 + 900 * v[i], 5, sr), n2 = bq('bp', 1700 + 1500 * (1 - v[i]), 6, sr); for (q = 0; q < 5; q++) { c1[q] = n1[q]; c2[q] = n2[q]; } } var g = Math.max(0, syl[i] - 0.28); a[i] = (bqRun(c1, src[i]) + bqRun(c2, src[i]) * 0.7) * g * Math.sin(Math.PI * i / n); }
+      return { data: fadeEnds(normalize(a, 0.6), sr, 0.02, 0.2), sr: sr };
+    },
+    wings: function (m, rng) { // something large beats its wings overhead and is gone
+      var sr = 22050, dur = 2.4, n = (sr * dur) | 0, a = pinkArr(n, rng), i, co = bq('lp', 400, 0.8, sr), r = 3 + m * 0.5;
+      for (i = 0; i < n; i++) { var t = i / sr, u = (t * r) % 1, w = u < 0.35 ? Math.pow(Math.sin(Math.PI * u / 0.35), 2) : 0.12 * Math.sin(Math.PI * (u - 0.35) / 0.65), far = Math.pow(Math.sin(Math.PI * i / n), 1.3); if ((i & 63) === 0) { var nc = bq('lp', 160 + 1100 * w * far, 0.8, sr); for (var q = 0; q < 5; q++) co[q] = nc[q]; } a[i] = bqRun(co, a[i]) * w * far; }
+      return { data: fadeEnds(normalize(a, 0.75), sr, 0.01, 0.2), sr: sr };
+    },
+    whale: function (m, rng) { // something vast calls in the deep
+      var sr = 16000, dur = 4.6, n = (sr * dur) | 0, a = new Float32Array(n), i, ph = 0, f0 = [150, 118, 190][m % 3], j = smoothRand(n, 2, sr, rng);
+      for (i = 0; i < n; i++) { var u = i / n, f = f0 * (1 + 0.55 * Math.sin(Math.PI * Math.pow(u, 1.7)) - 0.25 * u + 0.1 * (j[i] - 0.5)); ph += f / sr; a[i] = (Math.sin(6.2832 * ph) + 0.4 * Math.sin(12.566 * ph + Math.sin(6.2832 * 3 * i / sr)) + 0.18 * Math.sin(18.85 * ph)) * Math.pow(Math.sin(Math.PI * u), 1.2) * (0.8 + 0.2 * Math.sin(6.2832 * 6 * i / sr)); }
+      return { data: fadeEnds(normalize(a, 0.7), sr, 0.05, 0.4), sr: sr };
+    },
+    bubble: function (m, rng) { // a string of bubbles rising past
+      var sr = 22050, n = (sr * 1.7) | 0, a = new Float32Array(n), t = 0.02, i;
+      while (t < 1.45) { var s0 = (t * sr) | 0, f = 260 + rng() * 520, ph = 0, amp = (0.4 + rng() * 0.6) * (1 - t / 2); for (i = 0; i < 1900 && s0 + i < n; i++) { var q = i / sr; ph += f * (1 + 9 * q) / sr; a[s0 + i] += Math.sin(6.2832 * ph) * amp * Math.min(1, i / 40) * Math.exp(-q / 0.022); } t += 0.04 + rng() * rng() * 0.3; }
+      return { data: fadeEnds(normalize(a, 0.7), sr, 0.002, 0.1), sr: sr };
     }
   };
 
@@ -25486,6 +25656,10 @@ B.look(50, { s: 0.9, name: 'Ozrakar', epithet: 'the Last Evil', w: 240, h: 285, 
     hall: { secs: 1.9, t60: 1.35, pre: 0.01, erN: 9, erLen: 0.035, erG: 0.5, lp0: 3600, lp1: 900, low: 1.1, wet: 0.7 },       // warm hub hall
     arena: { secs: 2.9, t60: 2.2, pre: 0.015, erN: 8, erLen: 0.07, erG: 0.45, lp0: 5200, lp1: 1100, low: 1.4, wet: 0.85 },    // boss
     night: { secs: 2.6, t60: 1.6, pre: 0.038, erN: 5, erLen: 0.2, erG: 0.32, lp0: 6800, lp1: 1500, low: 0.8, wet: 0.62 },     // run 20: open street, far facades
+    open: { secs: 2.4, t60: 1.3, pre: 0.05, erN: 4, erLen: 0.26, erG: 0.24, lp0: 5200, lp1: 1200, low: 0.75, wet: 0.5 },      // run 32: open country, far echoes
+    cave: { secs: 4.2, t60: 3.4, pre: 0.026, erN: 12, erLen: 0.12, erG: 0.5, lp0: 6200, lp1: 1500, low: 1.1, wet: 1.05 },     // run 32: a great hollow
+    under: { secs: 3.4, t60: 2.8, pre: 0.006, erN: 6, erLen: 0.05, erG: 0.3, lp0: 1500, lp1: 320, low: 1.8, wet: 1.2 },       // run 32: under water, inside a body
+    glass: { secs: 4.8, t60: 4.2, pre: 0.02, erN: 14, erLen: 0.09, erG: 0.3, lp0: 11000, lp1: 4200, low: 0.6, wet: 1.0 },     // run 32: mirrors, void
     hearth: { secs: 2.0, t60: 1.2, pre: 0.022, erN: 4, erLen: 0.12, erG: 0.26, lp0: 6000, lp1: 1300, low: 0.9, wet: 0.55 }    // run 20: fire in a roofless ruin
   };
   var IRC = {};
@@ -26278,6 +26452,64 @@ B.look(50, { s: 0.9, name: 'Ozrakar', epithet: 'the Last Evil', w: 240, h: 285, 
       drone: { m: 26, v: 0.08 }, amb: [['wind', 0.14], ['rumble', 0.06]], events: [['moan', 0.08, 0.1], ['gust', 0.08, 0.1]] }
   };
   for (var tk in TRACKS) { TRACKS[tk].mode = MODES[TRACKS[tk].mode]; if (TH[tk]) TRACKS[tk].themes = TH[tk]; }
+  // run 32: every campaign level sounds like the place it is. PLACES[n]: a = ambience loops [[kind, level]], e = events [[kind, chance per bar, level]],
+  // v = overall level, s = SPACES name, k = the act's music moved k semitones (played back faster / slower: no new samples), t = tempo factor, o = changes to the act's
+  // track (null switches a layer off). music('act2@15') / music('boss2@15') build these on demand from 'act2' / 'boss2'; a guardian keeps the place's
+  // loops, room and key and its own tempo. No entry (1, 10, 20, 40: the hand-made halls) = the act's own sound.
+  var PLACES = {
+    2: { a: [['night', 0.045], ['wind', 0.08]], e: [['owl', 0.14, 0.1], ['wolf', 0.05, 0.1], ['gust', 0.1, 0.11]], s: 'open', k: 0 },
+    3: { a: [['rumble', 0.1], ['fire', 0.04]], e: [['crumble', 0.16, 0.13], ['whisper', 0.12, 0.09], ['moan', 0.1, 0.14]], s: 'crypt', k: -2 },
+    4: { a: [['rain', 0.13], ['wind', 0.12]], e: [['gust', 0.2, 0.14], ['bell', 0.06, 0.12]], s: 'open', k: 1 },
+    5: { a: [['fire', 0.05], ['rumble', 0.05]], e: [['page', 0.24, 0.12], ['whisper', 0.1, 0.08], ['creak', 0.08, 0.09]], s: 'hall', k: 3, o: { arp: { inst: 'harp', oct: 1, d: 0.6, v: 0.34, hi: 78 } } },
+    6: { a: [['leaves', 0.04], ['wind', 0.06]], e: [['creak', 0.16, 0.1], ['whisper', 0.12, 0.1], ['drip', 0.08, 0.08]], s: 'cave', k: -3, t: 0.94 },
+    7: { a: [['leaves', 0.08], ['wind', 0.08]], e: [['crow', 0.16, 0.09], ['gust', 0.12, 0.11], ['bell', 0.05, 0.1]], s: 'open', k: 2 },
+    8: { a: [['fire', 0.12]], e: [['whisper', 0.1, 0.09], ['bell', 0.08, 0.1]], s: 'cathedral', k: 0, t: 0.95, o: { choir: { inst: 'choirU', oct: 1, p: 0.85, v: 0.13 } } },
+    9: { a: [['wind', 0.2]], e: [['bell', 0.16, 0.14], ['wings', 0.1, 0.16], ['gust', 0.16, 0.13]], s: 'open', k: 3 },
+    11: { a: [['water', 0.15], ['wind', 0.07]], e: [['drip', 0.16, 0.1], ['crow', 0.07, 0.07], ['gust', 0.08, 0.1]], s: 'open', k: 2, o: { drips: 0 } },
+    12: { a: [['night', 0.035], ['shimmer', 0.03], ['water', 0.05]], e: [['drip', 0.18, 0.11], ['owl', 0.08, 0.08], ['creak', 0.1, 0.09]], s: 'cave', k: 0 },
+    13: { a: [['sea', 0.06], ['rumble', 0.05]], e: [['drip', 0.26, 0.12], ['whale', 0.05, 0.08]], s: 'cave', k: -2, t: 0.92 },
+    14: { a: [['sea', 0.12], ['wind', 0.07]], e: [['creak', 0.28, 0.13], ['crow', 0.1, 0.08], ['bell', 0.07, 0.1]], s: 'open', k: 1, o: { drips: 0 } },
+    15: { v: 0.8, a: [['deep', 0.17]], e: [['bubble', 0.24, 0.11], ['whale', 0.12, 0.13], ['bell', 0.06, 0.12]], s: 'under', k: 3, o: { drips: 0, choir: { inst: 'choirO', oct: 1, p: 0.5, v: 0.1 } } },
+    16: { a: [['water', 0.13], ['gears', 0.05]], e: [['clunk', 0.2, 0.13], ['drip', 0.2, 0.12], ['chain', 0.08, 0.1]], s: 'catacomb', k: -1, t: 1.08 },
+    17: { v: 0.85, a: [['deep', 0.11], ['shimmer', 0.03]], e: [['bubble', 0.3, 0.12], ['whale', 0.07, 0.1]], s: 'under', k: 5, o: { drips: 0 } },
+    18: { v: 0.75, a: [['deep', 0.2], ['rumble', 0.08]], e: [['whale', 0.18, 0.15], ['bubble', 0.1, 0.09], ['moan', 0.05, 0.1]], s: 'under', k: -3, t: 0.86, o: { drips: 0 } },
+    19: { a: [['sea', 0.17], ['rain', 0.07], ['wind', 0.08]], e: [['crow', 0.08, 0.08], ['creak', 0.06, 0.08], ['bell', 0.1, 0.12]], s: 'open', k: 0, t: 1.06, o: { drips: 0 } },
+    21: { v: 1.2, a: [['rumble', 0.17], ['wind', 0.07]], e: [['crumble', 0.18, 0.14], ['flare', 0.14, 0.15]], s: 'open', k: 0 },
+    22: { v: 1.1, a: [['bellows', 0.13], ['fire', 0.08]], e: [['hammer', 0.26, 0.1], ['clunk', 0.14, 0.13], ['chain', 0.08, 0.1]], s: 'pit', k: -1, t: 1.06 },
+    23: { v: 1.35, a: [['sand', 0.06], ['wind', 0.12]], e: [['whisper', 0.14, 0.1], ['gust', 0.16, 0.13]], s: 'open', k: 3, t: 0.86, o: { drums: null } },
+    24: { v: 1.2, a: [['fire', 0.2], ['leaves', 0.03]], e: [['flare', 0.24, 0.16], ['creak', 0.18, 0.13], ['crumble', 0.1, 0.12]], s: 'open', k: 1, t: 1.05 },
+    25: { v: 1.4, a: [['shimmer', 0.05], ['rumble', 0.05]], e: [['glass', 0.26, 0.1], ['drip', 0.08, 0.08]], s: 'cave', k: 4, t: 0.9, o: { chime: { p: 0.06, v: 0.09, oct: 3 } } },
+    26: { v: 1.25, a: [['wind', 0.13], ['sand', 0.035]], e: [['glass', 0.18, 0.1], ['crow', 0.08, 0.08], ['gust', 0.14, 0.12]], s: 'cave', k: 2 },
+    27: { v: 1.2, a: [['wind', 0.13], ['rumble', 0.09]], e: [['chain', 0.34, 0.15], ['creak', 0.14, 0.12], ['flare', 0.08, 0.12]], s: 'pit', k: -2 },
+    28: { v: 1.4, a: [['sand', 0.1], ['wind', 0.1]], e: [['gust', 0.2, 0.14], ['moan', 0.08, 0.13], ['crumble', 0.08, 0.12]], s: 'open', k: 5, t: 0.88 },
+    29: { v: 1.15, a: [['bellows', 0.1], ['fire', 0.1]], e: [['hammer', 0.16, 0.08], ['bell', 0.08, 0.1], ['flare', 0.14, 0.14], ['clunk', 0.1, 0.12]], s: 'pit', k: 1, o: { evBell: 38 } },
+    30: { a: [['bellows', 0.12], ['fire', 0.13], ['rumble', 0.1]], e: [['chain', 0.2, 0.14], ['hammer', 0.12, 0.09], ['flare', 0.16, 0.15]], s: 'pit', k: 0 },
+    31: { a: [['shimmer', 0.045], ['wind', 0.1]], e: [['wolf', 0.1, 0.11], ['ice', 0.1, 0.1], ['gust', 0.08, 0.1]], s: 'open', k: 0 },
+    32: { a: [['wind', 0.09]], e: [['ice', 0.24, 0.13], ['drip', 0.14, 0.1], ['glass', 0.1, 0.08]], s: 'cave', k: -2 },
+    33: { a: [['wind', 0.32], ['sand', 0.06]], e: [['gust', 0.4, 0.17], ['bell', 0.07, 0.1]], s: 'open', k: 2, t: 1.08 },
+    34: { a: [['wind', 0.07], ['leaves', 0.03]], e: [['crow', 0.12, 0.08], ['owl', 0.06, 0.08], ['ice', 0.06, 0.08]], s: 'open', k: 3 },
+    35: { a: [['wind', 0.12], ['rumble', 0.1]], e: [['ice', 0.26, 0.14], ['moan', 0.1, 0.13], ['crumble', 0.1, 0.12]], s: 'cave', k: -4, t: 0.94 },
+    36: { a: [['gears', 0.045], ['wind', 0.05]], e: [['page', 0.14, 0.1], ['clunk', 0.1, 0.1], ['glass', 0.06, 0.07]], s: 'hall', k: 5, o: { chime: { p: 0.09, v: 0.1, oct: 3 } } },
+    37: { a: [['wind', 0.14]], e: [['creak', 0.26, 0.13], ['ice', 0.16, 0.12], ['bell', 0.1, 0.11], ['crow', 0.06, 0.07]], s: 'open', k: 1 },
+    38: { a: [['wind', 0.1], ['shimmer', 0.03]], e: [['glass', 0.22, 0.1], ['bell', 0.08, 0.11]], s: 'cathedral', k: 2 },
+    39: { a: [['wind', 0.15]], e: [['crow', 0.26, 0.1], ['wolf', 0.09, 0.1], ['moan', 0.1, 0.14]], s: 'open', k: -1, t: 1.04 },
+    41: { a: [['wind', 0.1], ['rumble', 0.1]], e: [['bell', 0.2, 0.15], ['crow', 0.1, 0.09], ['wings', 0.08, 0.15]], s: 'open', k: 0, o: { evBell: 48 } },
+    42: { a: [['shimmer', 0.045], ['rumble', 0.11]], e: [['crumble', 0.18, 0.13], ['whale', 0.08, 0.1], ['whisper', 0.1, 0.09]], s: 'glass', k: 3, t: 0.9 },
+    43: { v: 1.25, a: [['night', 0.03], ['flesh', 0.07], ['leaves', 0.03]], e: [['whisper', 0.2, 0.11], ['bubble', 0.1, 0.09]], s: 'night', k: 2 },
+    44: { v: 1.3, a: [['shimmer', 0.06]], e: [['glass', 0.22, 0.1], ['whisper', 0.18, 0.1]], s: 'glass', k: 5, o: { heart: 0, arp: { inst: 'harp', oct: 2, d: 0.42, v: 0.3, hi: 84 } } },
+    45: { a: [['wind', 0.14], ['shimmer', 0.025]], e: [['bell', 0.16, 0.13], ['crumble', 0.1, 0.12], ['gust', 0.12, 0.12]], s: 'cathedral', k: 4, o: { evBell: 48 } },
+    46: { v: 1.15, a: [['gears', 0.16], ['rumble', 0.08]], e: [['clunk', 0.28, 0.15], ['chain', 0.1, 0.11], ['bell', 0.08, 0.13]], s: 'hall', k: -1, t: 1.0714, o: { heart: 0, evBell: 36 } },
+    47: { a: [['flesh', 0.2], ['rumble', 0.08]], e: [['moan', 0.2, 0.16], ['bubble', 0.14, 0.1]], s: 'under', k: -2, t: 0.7143, o: { heart: 0 } },
+    48: { v: 2.7, a: [['shimmer', 0.03]], e: [['whisper', 0.2, 0.1], ['page', 0.14, 0.1]], s: 'glass', k: 3, t: 0.82, o: { heart: 0, bass: null, drone: null } },
+    49: { a: [['wind', 0.18]], e: [['wings', 0.2, 0.17], ['thunder', 0.1, 0.22], ['gust', 0.14, 0.13]], s: 'open', k: 1 },
+    50: { a: [['rumble', 0.15], ['fire', 0.08]], e: [['whisper', 0.12, 0.1], ['wings', 0.08, 0.16], ['moan', 0.12, 0.15], ['flare', 0.08, 0.12]], s: 'cathedral', k: 0 }
+  };
+  function placeTrack(name) { // 'act2@15' -> TRACKS entry built from act2 + PLACES[15]; unknown place -> the act's own track; null if there is no such act
+    if (TRACKS[name]) return name; var q = /^(\w+)@(\d+)$/.exec(name || ''), B = q && TRACKS[q[1]], P = q && PLACES[q[2]]; if (!B) return null; if (!P) return q[1];
+    var T = Object.create(B); T.amb = P.a; T.shift = P.k || 0; if (P.v && !B.boss) T.vol = B.vol * P.v; if (P.s) T.space = P.s;
+    if (!B.boss) { if (P.t) T.bpm = B.bpm * P.t; T.events = P.e.concat((B.events || []).filter(function (v) { return v[0] === 'swell'; })); if (P.o) for (var x in P.o) T[x] = P.o[x]; }
+    TRACKS[name] = T; return name;
+  }
   function smooth01(x) { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }
   function eqRamp(p, t, dur, a, b) { // equal-power gain ramp a->b (one end must be 0): constant summed power in crossfades
     var N = 48, c = new Float32Array(N), i;
@@ -26287,6 +26519,11 @@ B.look(50, { s: 0.9, name: 'Ozrakar', epithet: 'the Last Evil', w: 240, h: 285, 
     catch (x) { try { p.setValueAtTime(a, t); p.linearRampToValueAtTime(b, t + dur); } catch (y) { } }
   }
 
+  // run 32: evens out how loud the place sounds are on a phone speaker (measured above 250 Hz), so the levels in PLACES compare
+  var KG = { rain: 1.6, sea: 2, deep: 1.5, leaves: 1.3, night: 1.6, gears: 2.8, bellows: 2.2, shimmer: 0.7, sand: 1.1, flesh: 2.2, thunder: 1.9, crow: 1.4, owl: 0.6, wolf: 0.5, creak: 1.6, ice: 1, hammer: 1.2, clunk: 2.2, page: 1.4,
+    glass: 1.4, whisper: 1.4, wings: 2.2, whale: 0.9, bubble: 1.2 };
+  var UNPITCHED = { tom: 1, frame: 1, heart: 1, drip: 1 }, EVK = {};   // EVK: event kinds with 3 variants (everything in GEN that is not a note or a loop)
+  ['moan', 'chain', 'gust', 'crumble', 'flare', 'thunder', 'crow', 'owl', 'wolf', 'creak', 'ice', 'hammer', 'clunk', 'page', 'glass', 'whisper', 'wings', 'whale', 'bubble'].forEach(function (k) { EVK[k] = UNPITCHED[k] = 1; });
   function Engine(ctx, dest, wetDest, name, stgDest) {
     var T = Object.create(TRACKS[name]), sp = SPACES[T.space] || SPACES.crypt;
     var e = { ctx: ctx, T: T, name: name, step: 0, chord: 0, barsLeft: 0, int: 0.55, conts: [], buses: {}, ambs: [], started: false, mel: null,
@@ -26306,7 +26543,7 @@ B.look(50, { s: 0.9, name: 'Ozrakar', epithet: 'the Last Evil', w: 240, h: 285, 
       return (e.buses[kind] = b);
     };
     var SEND = { gtr: 0.45, harp: 0.6, dulc: 0.65, bell: 0.9, chime: 0.9, choirA: 0.8, choirO: 0.8, choirU: 0.8, pad: 0.6, trem: 0.45, brass: 0.5, tom: 0.35, heart: 0.25, frame: 0.4, drip: 1,
-      cello: 0.55, moan: 1, chain: 0.9, gust: 0.6, crumble: 0.9, flare: 0.6 };
+      cello: 0.55, moan: 1, chain: 0.9, gust: 0.6, crumble: 0.9, flare: 0.6, thunder: 0.8, crow: 1, owl: 1, wolf: 1.1, creak: 0.8, ice: 0.9, hammer: 1, clunk: 0.8, page: 0.5, glass: 0.9, whisper: 0.7, wings: 0.6, whale: 1.1, bubble: 0.7 };
     e.note = function (kind, m, t, vel, o) {
       o = o || {}; var b = getSample(ctx, kind, m); if (!b || t < ctx.currentTime) return;
       var s = ctx.createBufferSource(); s.buffer = b; if (o.rate) s.playbackRate.value = o.rate;
@@ -26315,6 +26552,7 @@ B.look(50, { s: 0.9, name: 'Ozrakar', epithet: 'the Last Evil', w: 240, h: 285, 
         for (var q = 0; q < N; q++) { var xx = q / (N - 1); cv[q] = o.vib * Math.min(1, xx * 1.6) * Math.sin(ph0 + 6.2832 * 5.3 * xx * vd); }
         cv[0] = 0; try { s.detune.setValueCurveAtTime(cv, t + 0.22, vd); } catch (x) { }
       }
+      if (T.shift && !UNPITCHED[kind]) s.playbackRate.value *= Math.pow(2, T.shift / 12);
       var g = ctx.createGain(); g.gain.value = vel; s.connect(g);
       var last = g;
       if (o.lp) { var f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; f.Q.value = 0.5; last.connect(f); last = f; }
@@ -26393,7 +26631,7 @@ B.look(50, { s: 0.9, name: 'Ozrakar', epithet: 'the Last Evil', w: 240, h: 285, 
       if (T.heart || T.boss) add('heart', 0);
       if (T.drums) { add('frame', 0); add('frame', 1); }
       if (T.drips || (T.events || []).some(function (v) { return v[0] === 'drip'; })) for (var i = 0; i < 6; i++) add('drip', i);
-      (T.events || []).forEach(function (v) { if (/^(moan|chain|gust|crumble|flare)$/.test(v[0])) for (var j = 0; j < 3; j++) add(v[0], j); });
+      (T.events || []).forEach(function (v) { if (EVK[v[0]]) for (var j = 0; j < 3; j++) add(v[0], j); });
       degs.forEach(function (d) {
         if (T.mel && !T.themes) for (var o = -4; o <= 9; o++) add(T.mel.inst, e.tone(d + o, T.mel.oct));
         if (T.pad) [0, 4, 9].forEach(function (o) { add('pad', e.tone(d + o, T.pad.oct)); });
@@ -26424,7 +26662,7 @@ B.look(50, { s: 0.9, name: 'Ozrakar', epithet: 'the Last Evil', w: 240, h: 285, 
     e.keys = seen; return L.length;
   }
   function startDrone(e, t) {
-    var c = e.ctx, D = e.T.drone, f = mtof(D.m), lp = c.createBiquadFilter(), g = c.createGain();
+    var c = e.ctx, D = e.T.drone, f = mtof(D.m + (e.T.shift || 0)), lp = c.createBiquadFilter(), g = c.createGain();
     lp.type = 'lowpass'; lp.frequency.value = 260; lp.Q.value = 1.2; g.gain.value = D.v;
     var parts = [['sawtooth', f, 0.5], ['sawtooth', f * 1.004, 0.4], ['sine', f * 0.5, 0.6]];
     if (D.fifth) parts.push(['triangle', f * 1.5, 0.35]);
@@ -26433,10 +26671,10 @@ B.look(50, { s: 0.9, name: 'Ozrakar', epithet: 'the Last Evil', w: 240, h: 285, 
     var l = c.createOscillator(), lg = c.createGain(); l.frequency.value = 0.05 + R() * 0.04; lg.gain.value = 140; l.connect(lg); lg.connect(lp.frequency); l.start(t); e.conts.push(l);
     lp.connect(g); g.connect(e.bus('drone', 0.4)); e.droneG = g;
   }
-  function startAmb(e, kind, v, t) {
-    var c = e.ctx, b = syncAll ? genSample(c, kind, 0) : SAMPLES[kind + ':0'];
+  function startAmb(e, kind, lv, t) {
+    var v = lv * (KG[kind] || 1), c = e.ctx, b = syncAll ? genSample(c, kind, 0) : SAMPLES[kind + ':0'];
     if (!b) { getSample(c, kind, 0); // not ready yet: retry shortly (live only)
-      var tries = 0, iv = setInterval(function () { if (e.dead || ++tries > 40) return clearInterval(iv); if (SAMPLES[kind + ':0']) { clearInterval(iv); startAmb(e, kind, v, c.currentTime + 0.05); } }, 250); return; }
+      var tries = 0, iv = setInterval(function () { if (e.dead || ++tries > 40) return clearInterval(iv); if (SAMPLES[kind + ':0']) { clearInterval(iv); startAmb(e, kind, lv, c.currentTime + 0.05); } }, 250); return; }
     var s = c.createBufferSource(); s.buffer = b; s.loop = true;
     var g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 2.5);
     var last = s;
@@ -26486,15 +26724,16 @@ B.look(50, { s: 0.9, name: 'Ozrakar', epithet: 'the Last Evil', w: 240, h: 285, 
       oct: lead ? T.lead.oct : T.mel.oct + (cyc % 3 === 2 && idx === 3 ? 1 : 0), echo: !lead && !!T.arp && cyc > 0 && R() < 0.4 };
     e.thIdx++; if (e.thIdx % 4 === 0) e.rest = pick([2, 4, 4, 6]);
   }
+  var LPB = { page: 3200, glass: 3600, whisper: 2600, ice: 2200, hammer: 1500, bubble: 1800, crow: 1500 };   // bright kinds lose their character under the distance filter
   function events(e, t) {
     var T = e.T; if (!T.events) return;
     T.events.forEach(function (ev) {
       if (R() >= ev[1] * (1 - 0.45 * e.int)) return;
-      var tt = t + R() * e.bar * 0.7, v = ev[2] * (0.6 + 0.4 * R()), pan = (R() - 0.5) * 1.7, k = ev[0], j;
+      var tt = t + R() * e.bar * 0.7, v = ev[2] * (0.6 + 0.4 * R()) * (KG[ev[0]] || 1), pan = (R() - 0.5) * 1.7, k = ev[0], j;
       if (k === 'drip') { var nn = 2 + ((R() * 3) | 0); for (j = 0; j < nn; j++) e.note('drip', (R() * 6) | 0, tt + j * (0.15 + R() * 0.45), v * (0.5 + R() * 0.5), { pan: clamp(pan + (R() - 0.5) * 0.3, -1, 1), rate: 0.8 + R() * 0.6 }); }
       else if (k === 'swell') [0, 4].forEach(function (o, j2) { e.note(ev[3] || 'choirU', e.tone(e.chord + o, 0), tt + j2 * 0.35, v * (j2 ? 0.7 : 1), { len: 3.6, rel: 2.6, pan: clamp(pan * 0.6 + (j2 - 0.5) * 0.5, -1, 1), lp: 1700 }); });
       else if (k === 'bell') e.note('bell', T.evBell || (T.bell ? T.bell.m : 40), tt, v, { pan: pan * 0.7, lp: 1400 + R() * 1200 });
-      else e.note(k, (R() * 3) | 0, tt, v, { pan: pan, lp: 900 + R() * 2600, rate: 0.88 + R() * 0.24 });
+      else e.note(k, (R() * 3) | 0, tt, v, { pan: pan, lp: (LPB[k] || 900) + R() * 2600, rate: 0.88 + R() * 0.24 });
     });
   }
   function modAmb(e, t) { // ambience beds breathe: random slow level drifts, pulled down when the fight heats up
@@ -26701,7 +26940,7 @@ B.look(50, { s: 0.9, name: 'Ozrakar', epithet: 'the Last Evil', w: 240, h: 285, 
     }
   }
   function music(track) {
-    if (track !== null && track !== undefined && !TRACKS[track]) track = null;
+    if (track !== null && track !== undefined) track = placeTrack(track);
     if (!live.ctx) { live.want = track; return; }
     if (live.cur && live.cur.name === track) return;
     if (!live.cur && !track) return;
@@ -26720,6 +26959,10 @@ B.look(50, { s: 0.9, name: 'Ozrakar', epithet: 'the Last Evil', w: 240, h: 285, 
     var hold = Math.max(0.12, (secs == null ? 1 : secs) * 0.45); live.duckUntil = t + hold;
     g.duck.gain.setTargetAtTime(1, t + hold, 0.35 + (secs || 1) * 0.12);
   }
+  function ambient(kind, delay, vol, pan) { // run 32: one sound of the place, now or in `delay` s (scenes.js: thunder after the lightning). Follows the music volume
+    var e = live.cur; if (!EVK[kind] || !e || e.dead || !live.ctx || live.ctx.state !== 'running') return false;
+    try { e.note(kind, (R() * 3) | 0, live.ctx.currentTime + 0.02 + (delay || 0), (vol == null ? 0.15 : vol) * (KG[kind] || 1), { pan: pan || 0, lp: 2400, rate: 0.9 + R() * 0.2 }); } catch (x) { } return true;
+  }
   function stinger(kind) { var e = live.cur; if (e && !e.dead && live.ctx && live.ctx.state === 'running') { try { e.stinger(kind); } catch (x) { } } }
   // tonal SFX are transposed (by at most a few semitones) so they land in the key of whatever track is playing
   var KEYED = { levelup: [9, 'tonic'], drop_legendary: [0, 'tonic'], elite: [4, 'tonic'], boss_intro: [9, 'tonic'], quest: [9, 'maj'], tier_up: [9, 'maj'],
@@ -26727,7 +26970,7 @@ B.look(50, { s: 0.9, name: 'Ozrakar', epithet: 'the Last Evil', w: 240, h: 285, 
   function modeChords(mode, q) { var r = []; for (var i = 0; i < 7; i++) { var th = (mode[(i + 2) % 7] - mode[i] + 12) % 12, fi = (mode[(i + 4) % 7] - mode[i] + 12) % 12; if (fi === 7 && th === q) r.push(mode[i]); } return r; }
   function keyShift(name) {
     var k = KEYED[name], e = live.cur; if (!k || k[0] == null || !e || e.dead) return 0;
-    var root = e.T.root % 12, c = k[1] === 'tonic' ? [0, 7] : modeChords(e.T.mode, k[1] === 'maj' ? 4 : 3).concat([0]), best = 99;
+    var root = ((e.T.root + (e.T.shift || 0)) % 12 + 12) % 12, c = k[1] === 'tonic' ? [0, 7] : modeChords(e.T.mode, k[1] === 'maj' ? 4 : 3).concat([0]), best = 99;
     c.forEach(function (o) { var sh = ((root + o - k[0]) % 12 + 12) % 12; if (sh > 6) sh -= 12; if (Math.abs(sh) < Math.abs(best)) best = sh; });
     return Math.abs(best) <= 5 ? best : 0;
   }
@@ -26820,7 +27063,7 @@ B.look(50, { s: 0.9, name: 'Ozrakar', epithet: 'the Last Evil', w: 240, h: 285, 
     } finally { syncAll = false; live.intensity = keepI; live.bossPhase = keepP; }
     return c.startRendering().then(function (b) { return [b.getChannelData(0), b.getChannelData(1)]; });
   }
-  function renderMusicData(track, secs, opts) { return renderSeq([[track, 0.05]], secs, opts); }
+  function renderMusicData(track, secs, opts) { track = placeTrack(track); return renderSeq([[track, 0.05]], secs, opts); }
 
   W.AUDIO = {
     unlock: unlock, play: play, music: music, duck: duck,
@@ -26835,17 +27078,18 @@ B.look(50, { s: 0.9, name: 'Ozrakar', epithet: 'the Last Evil', w: 240, h: 285, 
     names: function () { return Object.keys(DEFS).concat(Object.keys(ALIAS)).concat(['gold']).sort(); },
     defs: function () { return Object.keys(DEFS); },
     variants: function (n) { return DEFS[n] ? DEFS[n].vr : 0; },
-    tracks: function () { return Object.keys(TRACKS); },
+    tracks: function () { return Object.keys(TRACKS).filter(function (n) { return n.indexOf('@') < 0; }); },
     current: function () { return live.cur ? live.cur.name : null; },
     stats: function () { return { voices: live.voices.length, cached: Object.keys(live.cache).length, samples: Object.keys(SAMPLES).length, sampleMB: Math.round(Object.keys(SAMPLES).reduce(function (a, k) { return a + SAMPLES[k].length * 4; }, 0) / 1e5) / 10, intensity: live.cur ? Math.round(live.cur.int * 100) / 100 : null, phase: live.bossPhase, engines: live.engines.length, state: live.ctx ? live.ctx.state : 'locked' }; },
     // adaptive music (optional; without these calls the music behaves exactly as before):
     setIntensity: function (v) { live.intensity = v == null || !isFinite(v) ? null : clamp(+v, 0, 1); },
     getIntensity: function () { return live.cur ? live.cur.int : live.intensity; },
     bossPhase: function (n) { n = Math.max(1, Math.min(3, n | 0 || 1)); if (n > live.bossPhase && live.cur && isBoss(live.cur.name)) stinger('phase'); live.bossPhase = n; },
-    stinger: stinger,
+    stinger: stinger, ambient: ambient, place: function (n) { return PLACES[n] || null; },
     _renderSfx: renderSfxData, _renderMusic: renderMusicData, _renderSeq: renderSeq,
     _def: function (n) { var d = DEFS[n]; return d ? { v: d.v, dur: d.dur, lg: d.lg, tier: tierOf(n) } : null; },
     _sampleSizes: function () { var r = {}; Object.keys(SAMPLES).forEach(function (k) { var n = k.split(":")[0]; r[n] = (r[n] || 0) + Math.round(SAMPLES[k].length * 4 / 1024); }); return r; },
+    _gen: function (kind, m) { return GEN[kind](m, mkRng(hash(kind + ":" + m) + 7)).data; },
     _genTime: function (kind, m) { var t0 = performance.now(); GEN[kind](m, mkRng(1)); return performance.now() - t0; }
   };
 })();
@@ -31598,10 +31842,10 @@ function bake(drawFn, s, def, flash) {
   }
   return c;
 }
-var NFR = { idle: 8, run: 10, attack: 10, hurt: 3, dead: 8, dodge: 6 };
+var NFR = { idle: 8, run: 12, attack: 16, hurt: 3, dead: 16, dodge: 8 };   // run 31: finer strikes, falls and strides
 var LOOP = { idle: 1, run: 1 };
 function makeCache(max) { return { m: new Map(), max: max }; }
-var WORLD = makeCache(96), UI = makeCache(48);
+var WORLD = makeCache(112), TWEEN = makeCache(10), UI = makeCache(48);
 var bakeBudget = 0, budgetT = -1;
 function cacheGet(C, key) { var v = C.m.get(key); if (v) { C.m.delete(key); C.m.set(key, v); } return v; }
 function cachePut(C, key, v) { C.m.set(key, v); while (C.m.size > C.max) { C.m.delete(C.m.keys().next().value); } }
@@ -31651,8 +31895,11 @@ function pose(id, state, k, variant, cl) {
   } else if (state === 'dead') { P.fall = ease(k); P.crouch = 6 * Math.min(1, k * 2); P.lean = -0.1; P.headT = -0.2; P.fN = [5, 0]; P.fF = [-6, 0]; }
   else if (state === 'attack') { P.fN = [7, 0]; P.fF = [-7, 0]; P.crouch = 1.5; P.atk = k; P.variant = variant; }
   P.hem += P.cl * 5;   // run 8 cloth spring: -1 trails behind, +1 swings ahead
-  var hy = -B.hip + P.bob + P.crouch;
-  P.hip = [0, hy];
+  P.dy = P.bob + P.crouch;
+  return skel(P, B);
+}
+function skel(P, B) {   // joints from the pose's numbers (run 31: shared by the clips and the in-between poses)
+  P.hip = [0, -B.hip + P.dy];
   P.chest = add(P.hip, rotp(0, -B.torso, P.lean));
   P.head = add(P.chest, rotp(1.2, -7.5, P.lean * 0.6 + P.headT));
   P.shN = add(P.chest, rotp(1.5, 2.5, P.lean)); P.shF = add(P.chest, rotp(-1.5, 2, P.lean));
@@ -31678,11 +31925,9 @@ function fallXform(g, P, piv) {
   g.translate(0, P.fall * 3);
 }
 
-/* ===================================================================== ART: Ashen Archer */
-function drawArcher(g, P, state, k) {
-  var B = BODY.archer, CLO = '#4b463f', CLOD = '#2a2622', LEA = '#5c3f27', LEAD = '#3a2716', BRZ = '#8f6d3a', WOOD = '#4d301b', GLV = '#2e2219', FL = '#d8662a';
-  g.save(); fallXform(g, P, -8);
-  // ---- bow + hand targets
+/* ===================================================================== ART: arms (run 31)
+   Where a clip puts its hands (hF far, hN near) and the angle a of the bow / spear / staff; the rigs paint from these. */
+function armsArcher(P, state) {
   var hF, hN, ba, drawK = 0, arrow = false, released = false;
   if (state === 'attack') {
     var t = P.atk;
@@ -31697,6 +31942,69 @@ function drawArcher(g, P, state, k) {
   else if (state === 'run') { hF = add(P.shF, [8 - P.armS * 3, 10]); ba = -PI / 2 + 0.9; hN = add(P.shN, [P.armS * 7, 13]); }
   else { hF = add(P.shF, [6, 13 + P.armS * 0.4]); ba = -PI / 2 + 0.6; hN = add(P.shN, [2 + P.armS * 0.5, 14]); }
   if (state === 'dead') { hF = add(P.shF, [-4, 12]); hN = add(P.shN, [8, 6]); ba = 0.3; }
+  return { hF: hF, hN: hN, a: ba, drawK: drawK, arrow: arrow, released: released };
+}
+function armsWarden(P, state, variant) {
+  var hF, hN, sa;
+  if (state === 'attack' && variant !== 'bash') {
+    var t = P.atk, w = ease(t / 0.35), th = t < 0.35 ? 0 : easeOut((t - 0.35) / 0.15), rc = t < 0.7 ? 0 : ease((t - 0.7) / 0.3);
+    hF = add(P.shF, [lerp(lerp(6, -6, w), 21, th) * (1 - rc) + 6 * rc, lerp(lerp(12, 7, w), 3, th) * (1 - rc) + 12 * rc]);
+    sa = lerp(lerp(-PI / 2 + 0.4, -0.18, w), 0.02, th) * (1 - rc) + (-PI / 2 + 0.4) * rc;
+    hN = add(P.shN, [8 - 2 * th, 12]);
+  } else if (state === 'attack') {
+    var tb = P.atk, wb = ease(tb / 0.35), bb = tb < 0.35 ? 0 : easeOut((tb - 0.35) / 0.18), rb = tb < 0.72 ? 0 : ease((tb - 0.72) / 0.28);
+    hN = add(P.shN, [lerp(lerp(8, 3, wb), 19, bb) * (1 - rb) + 8 * rb, lerp(12, 7, wb) * (1 - rb) + 12 * rb]);
+    hF = add(P.shF, [lerp(6, 0, wb), 12]); sa = -PI / 2 + 0.4 - 0.3 * wb * (1 - rb);
+  } else if (state === 'run') { hF = add(P.shF, [7 - P.armS * 2, 11]); sa = -PI / 2 + 0.75; hN = add(P.shN, [9 + P.armS * 2, 11]); }
+  else if (state === 'dodge') { hF = add(P.shF, [2, 10]); sa = -PI / 2 + 0.25; hN = add(P.shN, [12, 6]); }
+  else if (state === 'hurt') { hF = add(P.shF, [3, 12]); sa = -PI / 2 + 0.1; hN = add(P.shN, [6, 9]); }
+  else if (state === 'dead') { hF = add(P.shF, [-2, 12]); sa = 0.5; hN = add(P.shN, [9, 8]); }
+  else { hF = add(P.shF, [6, 12 + P.armS * 0.3]); sa = -PI / 2 + 0.32; hN = add(P.shN, [9, 12 + P.armS * 0.4]); }
+  return { hF: hF, hN: hN, a: sa, sh: state === 'attack' && variant === 'bash' ? -0.08 : 0.06 + P.lean * 0.5 };
+}
+function armsSeer(P, state, k, variant) {
+  var heap = state === 'dead' ? ease(k) : 0;
+  var hF, hN, sa;
+  if (state === 'attack' && variant === 'curse') {
+    var tc = P.atk, uc = ease(tc / 0.4), rc = tc < 0.75 ? 0 : ease((tc - 0.75) / 0.25);
+    hN = add(P.shN, [lerp(4, 9, uc) * (1 - rc) + 4 * rc, lerp(12, -13, uc) * (1 - rc) + 12 * rc]);
+    hF = add(P.shF, [lerp(6, 3, uc), lerp(10, -6, uc) * (1 - rc) + 10 * rc]); sa = -PI / 2 + lerp(0.12, -0.15, uc);
+  } else if (state === 'attack') {
+    var ta = P.atk, ua = ease(ta / 0.4), th = ta < 0.4 ? 0 : easeOut((ta - 0.4) / 0.18), ra = ta < 0.72 ? 0 : ease((ta - 0.72) / 0.28);
+    hN = add(P.shN, [lerp(lerp(3, -2, ua), 17, th) * (1 - ra) + 4 * ra, lerp(lerp(12, 4, ua), -1, th) * (1 - ra) + 12 * ra]);
+    hF = add(P.shF, [7 + 2 * th, 9]); sa = -PI / 2 + 0.12 + 0.18 * th * (1 - ra);
+  } else if (state === 'run') { hF = add(P.shF, [8, 9]); sa = -PI / 2 + 0.45; hN = add(P.shN, [-2 + P.armS * 3, 12]); }
+  else if (state === 'dodge') { hF = add(P.shF, [5, 7]); sa = -PI / 2 - 0.1; hN = add(P.shN, [8, 4]); }
+  else if (state === 'hurt') { hF = add(P.shF, [4, 10]); sa = -PI / 2 - 0.25; hN = add(P.shN, [-4, 6]); }
+  else if (state === 'dead') { hF = add(P.shF, [6 + 8 * heap, 10 + 8 * heap]); sa = -PI / 2 + heap * 1.4; hN = add(P.shN, [4, 12]); }
+  else { hF = add(P.shF, [7, 10 + P.armS * 0.5]); sa = -PI / 2 + 0.12; hN = add(P.shN, [3, 12 + P.armS * 0.5]); }
+  return { hF: hF, hN: hN, a: sa };
+}
+var ARMS = { archer: function (P, st) { return armsArcher(P, st); }, warden: function (P, st, k, v) { return armsWarden(P, st, v); }, seer: armsSeer };
+/* run 31: a change of state is ONE figure travelling from the pose on screen to the live target pose, not a jump cut.
+   whole(): a clip pose with its arms; mixP(): the pose in between. Hands are mixed relative to their shoulders. */
+var MIXN = ['lean', 'dy', 'bob', 'sway', 'headT', 'armS', 'hem', 'cl', 'fall', 'lift'];
+function whole(id, state, k, variant, cl) { var P = pose(id, state, k, variant, cl); P.lift = state === 'dead' ? 0 : -3 + P.bob * 0.6; P.arm = ARMS[id](P, state, k, variant); return P; }
+function mixP(id, A, Z, u, step) {
+  var B = BODY[id], P = {}, i, n; for (n in Z) P[n] = Z[n];
+  for (i = 0; i < MIXN.length; i++) { n = MIXN[i]; P[n] = lerp(A[n], Z[n], u); }
+  function ft(a, z, u0) {   // the feet step over one after the other instead of sliding
+    var q = ease((u - u0) / 0.62), d = Math.abs(z[0] - a[0]); return [lerp(a[0], z[0], q), lerp(a[1], z[1], q) - (step && d > 2.5 ? Math.sin(q * PI) * Math.min(4, d * 0.35) : 0)];
+  }
+  P.fN = ft(A.fN, Z.fN, 0); P.fF = ft(A.fF, Z.fF, 0.38);
+  skel(P, B);
+  var a = A.arm, z = Z.arm, r = {}; for (n in z) r[n] = z[n];
+  function hand(ha, sa, hz, sz, sh) { return [sh[0] + lerp(ha[0] - sa[0], hz[0] - sz[0], u), sh[1] + lerp(ha[1] - sa[1], hz[1] - sz[1], u)]; }
+  r.hF = hand(a.hF, A.shF, z.hF, Z.shF, P.shF); r.hN = hand(a.hN, A.shN, z.hN, Z.shN, P.shN); r.a = lerp(a.a, z.a, u);
+  if (z.sh != null) r.sh = lerp(a.sh, z.sh, u);
+  P.arm = r; return P;
+}
+
+/* ===================================================================== ART: Ashen Archer */
+function drawArcher(g, P, state, k) {
+  var B = BODY.archer, CLO = '#4b463f', CLOD = '#2a2622', LEA = '#5c3f27', LEAD = '#3a2716', BRZ = '#8f6d3a', WOOD = '#4d301b', GLV = '#2e2219', FL = '#d8662a';
+  g.save(); fallXform(g, P, -8);
+  var R = P.arm || armsArcher(P, state), hF = R.hF, hN = R.hN, ba = R.a, drawK = R.drawK, arrow = R.arrow, released = R.released;
   // ---- quiver (behind)
   g.save(); g.translate(P.chest[0] - 5, P.chest[1] + 3); g.rotate(0.5 + P.lean);
   g.beginPath(); g.rect(-2.8, -6, 5.6, 16); inkFill(g, LEAD, 0.9);
@@ -31784,21 +32092,7 @@ function drawArcher(g, P, state, k) {
 function drawWarden(g, P, state, k, variant) {
   var B = BODY.warden, IR = '#5d5f63', IRD = '#323438', TAB = '#2e3a33', BONE = '#c9bc9a', CH = '#4a4c50', SHW = '#3b2a1b', SHAFT = '#4a3420', BL = '#a9adb2';
   g.save(); fallXform(g, P, -9);
-  var hF, hN, sa, spG = 0.42; // spear grip fraction from butt
-  if (state === 'attack' && variant !== 'bash') {
-    var t = P.atk, w = ease(t / 0.35), th = t < 0.35 ? 0 : easeOut((t - 0.35) / 0.15), rc = t < 0.7 ? 0 : ease((t - 0.7) / 0.3);
-    hF = add(P.shF, [lerp(lerp(6, -6, w), 21, th) * (1 - rc) + 6 * rc, lerp(lerp(12, 7, w), 3, th) * (1 - rc) + 12 * rc]);
-    sa = lerp(lerp(-PI / 2 + 0.4, -0.18, w), 0.02, th) * (1 - rc) + (-PI / 2 + 0.4) * rc;
-    hN = add(P.shN, [8 - 2 * th, 12]);
-  } else if (state === 'attack') {
-    var tb = P.atk, wb = ease(tb / 0.35), bb = tb < 0.35 ? 0 : easeOut((tb - 0.35) / 0.18), rb = tb < 0.72 ? 0 : ease((tb - 0.72) / 0.28);
-    hN = add(P.shN, [lerp(lerp(8, 3, wb), 19, bb) * (1 - rb) + 8 * rb, lerp(12, 7, wb) * (1 - rb) + 12 * rb]);
-    hF = add(P.shF, [lerp(6, 0, wb), 12]); sa = -PI / 2 + 0.4 - 0.3 * wb * (1 - rb);
-  } else if (state === 'run') { hF = add(P.shF, [7 - P.armS * 2, 11]); sa = -PI / 2 + 0.75; hN = add(P.shN, [9 + P.armS * 2, 11]); }
-  else if (state === 'dodge') { hF = add(P.shF, [2, 10]); sa = -PI / 2 + 0.25; hN = add(P.shN, [12, 6]); }
-  else if (state === 'hurt') { hF = add(P.shF, [3, 12]); sa = -PI / 2 + 0.1; hN = add(P.shN, [6, 9]); }
-  else if (state === 'dead') { hF = add(P.shF, [-2, 12]); sa = 0.5; hN = add(P.shN, [9, 8]); }
-  else { hF = add(P.shF, [6, 12 + P.armS * 0.3]); sa = -PI / 2 + 0.32; hN = add(P.shN, [9, 12 + P.armS * 0.4]); }
+  var R = P.arm || armsWarden(P, state, variant), hF = R.hF, hN = R.hN, sa = R.a, spG = 0.42;   // spear grip fraction from butt
   // ---- spear (behind body, far hand)
   var SL = 56, ca = Math.cos(sa), sn = Math.sin(sa);
   var butt = [hF[0] - ca * SL * spG, hF[1] - sn * SL * spG], top = [hF[0] + ca * SL * (1 - spG), hF[1] + sn * SL * (1 - spG)];
@@ -31865,7 +32159,7 @@ function drawWarden(g, P, state, k, variant) {
   // near arm + shield
   var eN = elbow(P.shN, hN, B, 1);
   limb(g, P.shN, eN, 3.3, 2.8, CH); limb(g, eN, hN, 2.9, 2.4, IR);
-  var shA = (state === 'attack' && variant === 'bash') ? -0.08 : 0.06 + P.lean * 0.5;
+  var shA = R.sh;
   g.save(); g.translate(hN[0] + 2.5, hN[1] - 3); g.rotate(shA);
   g.beginPath(); g.moveTo(-6.2, -11); g.quadraticCurveTo(0, -13.4, 6.2, -11); g.lineTo(6.4, 6); g.quadraticCurveTo(0, 15.5, -6.4, 6); g.closePath();
   g.fillStyle = hgrad(g, -6, 6, '#2a1d12', SHW, '#5a4430'); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke();
@@ -31887,30 +32181,17 @@ function drawWarden(g, P, state, k, variant) {
 /* ===================================================================== ART: Hollow Seer */
 function drawSeer(g, P, state, k, variant) {
   var B = BODY.seer, RB = '#2a2640', RBD = '#14121e', RBL = '#433d5e', TR = '#6d5c8e', BONEH = '#bdb4a0', STF = '#3a2c22', CRY = '#bfe6ff';
-  var lift = state === 'dead' ? 0 : -3 + P.bob * 0.6;
+  var lift = P.lift != null ? P.lift : state === 'dead' ? 0 : -3 + P.bob * 0.6;
   g.save(); g.translate(0, lift);
   var heap = state === 'dead' ? ease(k) : 0;
   if (heap) { g.translate(0, -lift); }
-  var hF, hN, sa;
-  if (state === 'attack' && variant === 'curse') {
-    var tc = P.atk, uc = ease(tc / 0.4), rc = tc < 0.75 ? 0 : ease((tc - 0.75) / 0.25);
-    hN = add(P.shN, [lerp(4, 9, uc) * (1 - rc) + 4 * rc, lerp(12, -13, uc) * (1 - rc) + 12 * rc]);
-    hF = add(P.shF, [lerp(6, 3, uc), lerp(10, -6, uc) * (1 - rc) + 10 * rc]); sa = -PI / 2 + lerp(0.12, -0.15, uc);
-  } else if (state === 'attack') {
-    var ta = P.atk, ua = ease(ta / 0.4), th = ta < 0.4 ? 0 : easeOut((ta - 0.4) / 0.18), ra = ta < 0.72 ? 0 : ease((ta - 0.72) / 0.28);
-    hN = add(P.shN, [lerp(lerp(3, -2, ua), 17, th) * (1 - ra) + 4 * ra, lerp(lerp(12, 4, ua), -1, th) * (1 - ra) + 12 * ra]);
-    hF = add(P.shF, [7 + 2 * th, 9]); sa = -PI / 2 + 0.12 + 0.18 * th * (1 - ra);
-  } else if (state === 'run') { hF = add(P.shF, [8, 9]); sa = -PI / 2 + 0.45; hN = add(P.shN, [-2 + P.armS * 3, 12]); }
-  else if (state === 'dodge') { hF = add(P.shF, [5, 7]); sa = -PI / 2 - 0.1; hN = add(P.shN, [8, 4]); }
-  else if (state === 'hurt') { hF = add(P.shF, [4, 10]); sa = -PI / 2 - 0.25; hN = add(P.shN, [-4, 6]); }
-  else if (state === 'dead') { hF = add(P.shF, [6 + 8 * heap, 10 + 8 * heap]); sa = -PI / 2 + heap * 1.4; hN = add(P.shN, [4, 12]); }
-  else { hF = add(P.shF, [7, 10 + P.armS * 0.5]); sa = -PI / 2 + 0.12; hN = add(P.shN, [3, 12 + P.armS * 0.5]); }
+  var R = P.arm || armsSeer(P, state, k, variant), hF = R.hF, hN = R.hN, sa = R.a;
   var c = P.chest, h = P.hip, hd = P.head;
-  if (heap) { var sq = 1 - heap * 0.78; g.translate(0, 0); g.scale(1, sq); }
+  if (heap) g.scale(1, 1 - heap * 0.78);
   // ---- staff (far hand)
   var SL = 60, ca = Math.cos(sa), sn = Math.sin(sa);
   var bot = [hF[0] - ca * 24, hF[1] - sn * 24], top = [hF[0] + ca * (SL - 24), hF[1] + sn * (SL - 24)];
-  if (!heap || heap < 0.99) {
+  {   // run 31: the staff stays on the floor beside the heap
     g.lineCap = 'round'; g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.moveTo(bot[0], bot[1]); g.quadraticCurveTo(lerp(bot[0], top[0], 0.5) + 1, lerp(bot[1], top[1], 0.5), top[0], top[1]); g.stroke();
     g.strokeStyle = STF; g.lineWidth = 1.8; g.stroke(); g.strokeStyle = 'rgba(200,170,140,0.2)'; g.lineWidth = 0.5; g.stroke();
     // antler crook cradling a frost shard
@@ -31924,7 +32205,7 @@ function drawSeer(g, P, state, k, variant) {
     g.fillStyle = shade(BONEH, -0.4); ell(g, hF[0], hF[1], 1.6, 1.8); g.fill();
   }
   // ---- robe
-  var hem = P.hem, hy = 2 + (state === 'dead' ? 0 : -lift);
+  var hem = P.hem, hy = 2 + (heap ? 0 : -lift);
   g.beginPath(); g.moveTo(c[0] - 6, c[1] + 1);
   g.quadraticCurveTo(h[0] - 9 + hem * 0.2, h[1] + 6, h[0] - 12 + hem, hy - 1);
   var n = 9;
@@ -31950,7 +32231,7 @@ function drawSeer(g, P, state, k, variant) {
   g.restore();
   // ---- cowl (void face)
   if (heap) { g.restore(); g.save(); g.translate(0, 0); }
-  var hx = heap ? lerp(hd[0], 2, heap) : hd[0], hyy = heap ? lerp(hd[1] + lift, -6, heap) : hd[1];
+  var hx = heap ? lerp(hd[0], 2, heap) : hd[0], sq = 1 - heap * 0.78, hyy = heap ? c[1] * sq + (hd[1] - c[1]) * (1 - heap * 0.5) + 8 * heap : hd[1];   // run 31: the cowl sinks with the robe, no gap at the neck
   g.save(); g.translate(hx, hyy); g.rotate(P.lean * 0.5 + P.headT + heap * 0.9);
   g.beginPath(); g.moveTo(-7.5, 6.5); g.quadraticCurveTo(-9.5, -3, -5, -9); g.quadraticCurveTo(-3, -13.5, -1.5, -16.5);
   g.quadraticCurveTo(2.6, -12.5, 6, -8.5); g.quadraticCurveTo(8.6, -3, 7.6, 3); g.quadraticCurveTo(6.4, 7, 2, 7.6); g.closePath();
@@ -31966,8 +32247,9 @@ function drawSeer(g, P, state, k, variant) {
     g.fillStyle = 'rgba(214,240,255,' + (0.95 * (1 - heap)) + ')'; ell(g, 3.4, -2.4, 0.7, 0.42); g.fill(); ell(g, 5.4, -2.2, 0.55, 0.36); g.fill();
   }
   g.restore();
-  if (!heap) {
+  if (heap < 0.8) {
     // mantle over shoulders
+    if (heap) { var fy = function (q) { return [q[0], q[1] * sq]; }; c = fy(c); hd = [hx, hyy]; P = { shN: fy(P.shN) }; hN = fy(hN); }
     g.beginPath(); g.moveTo(c[0] - 7.4, c[1] + 6); g.quadraticCurveTo(c[0] - 6.5, c[1] - 2.5, hd[0] - 3, hd[1] + 5); g.lineTo(hd[0] + 5, hd[1] + 5.5);
     g.quadraticCurveTo(c[0] + 7.5, c[1] - 0.5, c[0] + 6.8, c[1] + 6.5);
     for (var m = 0; m < 5; m++) g.lineTo(c[0] + 6.8 - m * 3.5, c[1] + 6.5 + (m % 2 ? 2.8 : 0.4));
@@ -32313,8 +32595,32 @@ function drawBody(ctx, bi, t, rim) {
   }
   if ((state === 'idle' || state === 'run') && !C.hop && C.lean && Math.abs(C.lean) > 0.01) { ctx.translate(x, y); ctx.rotate(C.lean * 0.055); ctx.translate(-x, -y); }
   var clq = (state === 'idle' || state === 'run') && C.cl ? Math.round(C.cl * 2) / 2 : 0;
-  drawSprite(ctx, C.def.id, x, y, df, state, k, { variant: state === 'attack' ? C.variant : null, cl: clq });
+  var av = state === 'attack' ? C.variant : null, tp = twPose(bi, av, clq);
+  if (tp) { ctx.translate(x, y); if (df < 0) ctx.scale(-1, 1); ctx.drawImage(twFrame(ctx, bi, av, tp), -BOX.ox, -BOX.oy, BOX.w, BOX.h); }
+  else drawSprite(ctx, C.def.id, x, y, df, state, k, { variant: av, cl: clq });
   ctx.restore();
+}
+/* run 31: draw-only state tween. C.tw = { from, st, v, t0, dur, seq }; time is simT, so it freezes with the game and the rim pass
+   repaints the same frame. Each of its steps is baked once (TWEEN); a slow device takes half as many. */
+var TWN = { idle: 8, run: 6, attack: 5, hurt: 3, dodge: 3, dead: 5 }, twSeq = 0, twMs = 0;
+function twPose(bi, v, cl) {
+  var id = C.def.id, w = C.tw, Z = null;
+  if (!w || w.id !== id) { C.tw = w = { id: id, st: bi.state, v: v, from: null, t0: 0, dur: 0, seq: 0, last: null }; }
+  if (w.st !== bi.state || w.v !== v) {
+    w.from = w.last && simT - w.seen < 0.12 ? (w.last.P || whole(id, w.last.st, w.last.k, w.last.v, w.last.cl)) : null;
+    w.st = bi.state; w.v = v; w.t0 = simT - 1 / 120; w.dur = (TWN[bi.state] || 5) / 60; w.seq = ++twSeq;
+  }
+  var u = w.from ? (simT - w.t0) / w.dur : 1;
+  if (u >= 1) w.from = null; else { var n = Math.max(2, Math.round(w.dur * (twMs > 5 ? 30 : 60))), i = clamp(Math.floor(u * n), 0, n - 1); u = ease((i + 1) / (n + 1)); w.i = i; }
+  w.seen = simT; var F = LOOP[bi.state] ? 1 : 0, N = NFR[bi.state] || 8;
+  if (w.from) Z = mixP(id, w.from, whole(id, bi.state, bi.k, v, cl), u, F || bi.state === 'attack');
+  w.last = { P: Z, st: bi.state, k: F ? frameIdx(bi.state, bi.k) / N : N > 1 ? frameIdx(bi.state, bi.k) / (N - 1) : 0, v: v, cl: cl };
+  return Z;
+}
+function twFrame(ctx, bi, v, P) {
+  var s = worldScale(ctx), key = C.tw.seq + '|' + C.tw.i + '|' + s, f = cacheGet(TWEEN, key); if (f) return f;
+  var t0 = performance.now(), id = C.def.id; f = bake(function (g) { RIG[id](g, P, bi.state, bi.k, v); }, s, DEFS[id], bi.state === 'hurt');
+  twMs += (performance.now() - t0 - twMs) * 0.2; cachePut(TWEEN, key, f); return f;
 }
 function rimBody() {   // {x,y,hw,h,draw(g)} for RIM.entity, or null
   if (!C || C.state === 'dead') return null;
@@ -39126,7 +39432,7 @@ window.STORY = {
     levelXp = 0; levelStartCharLvl = prog.lvl;
     skillsOpen = false; userPaused = false; reviveState = null;
     setState('play'); introT = 0;
-    music('act' + THEME);
+    music(placeMusic('act' + THEME));
     showBanner(LEVEL.name, (EXT ? 'Act ' + LEVEL.act + ' \u00b7 Level ' + LN : 'Level ' + LN + ' of ' + NLEVELS) + (TIER ? ' \u00b7 ' + TIER_NAMES[TIER] : '') + ' \u2014 ' + LEVEL.blurb, 2.6); sectionIdx = 0;
     if (!SIM) { memX = 0; if (window.STORY) try { STORY.level(LN); if (STORY.hasMemory(LN)) memX = GATE_X * 0.45; } catch (e) { warnOnce('story', e); }
       if (window.BOSSKIT && boss.variant && boss.variant.look != null) { var lk = boss.variant.look; setTimeout(function () { try { if (state === 'play' && boss.variant && boss.variant.look === lk) BOSSKIT.ready(lk); } catch (e) { } }, 1200); } }
@@ -40132,6 +40438,7 @@ window.STORY = {
     return { combo: o.combo != null ? o.combo : p.combo || 0, k: k, skill: o.skill || p.lastSkill, vy: p.vy, vx: p.vx, speed: Math.abs(p.vx) / RUN, phase: p.runPhase || 0,
       turn: p.turnT > 0 ? p.turnT / 0.14 : 0, land: p.landT > 0 ? p.landT / 0.14 : 0, onGround: p.onGround, animT: p.animT };
   }
+  var COMBO_END = { barbarian: [2, 0.2], paladin: [1, 0.15], assassin: [3, 0.17] };   // [last blow's combo index, shear]
   function heroDraw(p, st, rim) {
     var H = ART0.heroes && ART0.heroes[CLS], o = heroOpts(p, st), at = p.animT != null ? p.animT : t;
     // landing squash / jump stretch around the feet (works with any rig)
@@ -40141,6 +40448,11 @@ window.STORY = {
     ctx.save();
     if (sx !== 1 || sy !== 1) { ctx.translate(p.x, p.y); ctx.scale(sx, sy); ctx.translate(-p.x, -p.y); }
     if (!p.dead && !p.dodge && p.lean && Math.abs(p.lean) > 0.01) { ctx.translate(p.x, p.y); ctx.rotate(p.lean * (st === 'hurt' ? 0.16 : 0.1)); ctx.translate(-p.x, -p.y); }
+    // run 32: the last blow of a combo has the whole body behind it: standing, he rocks back, throws his weight over the front foot and comes upright (draw-only, about the feet)
+    var fin = COMBO_END[CLS]; if (fin && !p.dead && !p.dodge && p.forceT > 0 && (st === 'attack' || st === 'claw') && o.combo === fin[0] && !p.wantX) {
+      var fk = o.k, fw = fk < 0.24 ? -0.45 * Math.sin(Math.PI / 2 * fk / 0.24) : fk < 0.5 ? -0.45 + 1.45 * (1 - Math.pow(1 - (fk - 0.24) / 0.26, 2)) : 0.5 + 0.5 * Math.cos(Math.PI * (fk - 0.5) / 0.5); p._fw = fw;
+      ctx.translate(p.x, p.y); ctx.transform(1, 0, -(p.facing || 1) * fw * fin[1], 1 - Math.max(0, fw) * 0.05, 0, 0); ctx.translate(-p.x, -p.y);
+    } else p._fw = 0;
     var fc = turnXf(p, 0.34);   // run 26: a smooth turn; fc = the side to draw
     var RD = !rim && RAD && window.RADIANCE && typeof RADIANCE.drawHero === 'function' ? RADIANCE : null;
     if (CDEF && H && typeof H.draw === 'function') {
@@ -41973,6 +42285,7 @@ window.STORY = {
   function bossFlinch(b, dmg) {
     if (SIM) return;
     var w = clamp(0.35 + hitWeight(dmg, b.maxHp) * 2, 0.35, 1);
+    if (window.BOSSKIT) BOSSKIT.flinch(w, player && (player.x - b.x) * (b.facing || 1) < 0 ? -1 : 1);
     if (b.recT > 0.05 && w <= b.recW + 0.15) return;
     b.recT = 0.18; b.recW = w; b.recDir = player && b.x < player.x ? -1 : 1;
   }
@@ -42205,7 +42518,7 @@ window.STORY = {
     boss.state = 'intro'; boss.st = 0; boss.facing = -1; boss.landed = false;
     if (!SIM && MODE === 'campaign' && window.STORY) try { STORY.boss(LN); } catch (e) { warnOnce('story', e); }
     bossStartTime = timer;
-    sfx('boss_gate'); if (MODE === 'special') specialMusic(true); else music(bossTrack()); if (!SIM) setTimeout(function () { sfx('roar'); }, 500);
+    sfx('boss_gate'); levelMusic(true); if (!SIM) setTimeout(function () { sfx('roar'); }, 500);
     addShake(6);
     showBanner(boss.def.short || boss.def.name, boss.def.sub, 2.6);
     if (!SIM) codexCall('onSeen', [boss.kind, boss.def.name || boss.def.short, MODE === 'rift' ? 0 : LN]);
@@ -42507,6 +42820,8 @@ window.STORY = {
   }
   function musicOk(name) { var a = window.AUDIO; if (!name || !a) return false; try { return typeof a.tracks !== 'function' || a.tracks().indexOf(name) >= 0; } catch (e) { return false; } }
   function bossTrack() { var n = THEME > 1 ? 'boss' + THEME : 'boss'; return musicOk(n) ? n : 'boss'; } // run 21: each act's guardian theme
+  function placeMusic(n) { return MODE === 'campaign' && LEVEL && window.AUDIO && typeof AUDIO.place === 'function' && AUDIO.place(LN) ? n + '@' + LN : n; } // run 32: every level sounds like its place
+  function levelMusic(boss) { if (MODE === 'special') specialMusic(boss); else music(placeMusic(boss ? bossTrack() : 'act' + THEME)); }
   function specialMusic(boss) { var m = LEVEL && (boss ? LEVEL.bossMusic : LEVEL.music); music(musicOk(m) ? m : boss ? 'boss' : 'act' + THEME); }
   function specialName() { return SPECIAL ? (SPECIAL.raw.title || SPECIAL.raw.name || SPECIAL.stages[0].name || 'Special') : ''; }
   function specialRw(k, d) { var r = MODE === 'special' && LEVEL && LEVEL.rewards; var v = r && +r[k]; return v > 0 ? v : d; }
@@ -42641,6 +42956,7 @@ window.STORY = {
     addEffect('levelup', p.x, p.y - 34, 1.4); sfx('levelup'); flash('#ffffff', 0.6, 0.5);
     startXfade(0.6); camZV -= 0.25; addShake(5, 0, 1);
     setState('play');
+    levelMusic(bossTriggered && !!boss && !boss.dead);   // run 32: the defeat music used to play on until the end of the level
     smallBanner('Risen', 'death will not hold you');
   }
 
@@ -43370,7 +43686,7 @@ window.STORY = {
     var b = boss, kind = b.kind;
     if (b.state === 'dormant' && !bossTriggered) { A.drawBoss(ctx, b.x, b.y, b.facing, 'idle', t * 0.2, 1, kind, b.variant || undefined); return; }
     var map = { intro: b.st < 0.6 ? 'idle' : 'roar', roar: 'roar', idle: 'idle', walk: 'walk', slam_wind: 'windup', slam: 'slam',
-      charge_wind: 'windup', charge: 'charge', stun: 'hurt', volley_wind: 'windup', volley: kind === 'bell_warden' ? 'roar' : 'cast', dead: 'dead',
+      charge_wind: 'windup', charge: 'charge', stun: 'stun', volley_wind: 'windup', volley: kind === 'bell_warden' ? 'roar' : 'cast', dead: 'dead',
       bolts_wind: 'cast', bolts: 'cast', summon_wind: 'cast', summon: 'cast', pounce_wind: 'windup', pounce: 'charge',
       teleport_wind: 'cast', vanish: 'cast', rain_wind: 'roar', rain: 'cast', nova_wind: 'windup', nova: 'cast', spikes_wind: 'cast', spikes: 'slam',
       leap_wind: 'windup', leap: 'charge', sweep_wind: 'windup', sweep: 'cast', orbit_wind: 'cast', orbit: 'cast' };
@@ -44693,6 +45009,10 @@ window.STORY = {
 > be lost again.
 
 ## Open notes
+- (run 32, 2026-12-30: no new owner notes; for the "atmosphere with music, level design" note 46 levels now have their own soundscape, and
+  for "movement animations" the last blow of a combo has the whole body behind it.)
+- (run 31, 2026-12-30: no new owner notes; for the "movement animations" and "redesign the bosses" notes, all 50 guardians now react to
+  blows and show when they are stunned, and hirelings move as one figure.)
 - 2026-12-30 (live): Happy looked terrible in the cutscenes; repainted as an original archangel (run 30). The reference picture was another
   studio's character, so it was not copied.
 - 2026-12-30 (live): "The screen while playing is too cluttered", "lock some features behind level of character, such as things in
@@ -44949,11 +45269,38 @@ window.STORY = {
       New tool `python3 comp.py [level]` → shots/comp_strip.png (fake-clock filmstrip; prints vf + cloth per frame).
       Owner: is the companion cloth visible enough on the phone, or should it swing harder?
 
+## Run 32 (2026-12-30) — "atmosphere with music, level design" note
+- [x] A soundscape per place (audio.js PLACES[n], placeTrack, KG, EVK; new GEN kinds rain .. bubble; SPACES open / cave / under / glass). game.js
+      placeMusic() asks for 'act2@15' / 'boss2@15'; rifts and special levels keep the act tracks. T.shift changes key by playback rate, so no new
+      notes have to be made. Loudness of every place within 3 dB of its act. Check: `python3 run34.py` (~3 min; `quick`; `wav=4,19` writes files).
+      Owner: which places sound best / worst on the phone? Are the background sounds too soft or too loud?
+- [x] K.thunder / K.storm (scenes.js): AUDIO.ambient('thunder') once per strike, 0.7-3 s late. Levels 4, 19, 21.
+- [x] Combo finisher weight (game.js COMBO_END in heroDraw: shear about the feet while standing; 0.15-0.2).
+- [x] Music after a revive (revivePlayer -> levelMusic).
+- [x] run21.py adapted to 50 levels.
+- [ ] Seen in tour.py 45 (tour_necromancer_0.png): in the bright setting of level 45 a big green effect at the start of the level bleeds to pure white
+      over half the screen for a moment (bloom). Not touched in run 32; cap the bloom or the effect in bright settings.
+- [ ] Next: story cutscenes could use the place sounds (K.thunder, whispers); the hub map could play a level's place when it is picked.
+
+## Run 31 (2026-12-30) — "movement animations" + "redesign the bosses" notes
+- [x] Guardians react (bosskit.js react / daze / crownOf, draw-only): flinch = shear about the feet + part of the look's own wind-up and roar;
+      amplitude from game.js bossFlinch via BOSSKIT.flinch(weight, dir), 70% weaker right after another one, none for quiet damage (burn,
+      poison). boss.state 'stun' is now drawn as 'stun' (p.stun 0..1), held to its end; older rigs still get 'hurt'. A look may set
+      crown: {x, y} when its weapon stands higher than its head (13 does). boss-a.js's own flinch wrapper is gone.
+- [x] Hirelings as one figure (companion.js armsArcher / armsWarden / armsSeer, whole, mixP, twPose, twFrame, TWN; draw-only). In-between frames
+      are baked once each (TWEEN, 10 kept), half as many when one takes over 5 ms. Strikes and falls have 16 frames, strides 12.
+      Check: `python3 run33.py` (~1 min; `film` = strips only; shots/r33_*.png).
+      Owner: is the stun easy to read on the phone, or should the lights be stronger?
+- [x] Washed-out settings (scenes-b.js 32, 37, 45, 48). Check: `python3 bright.py out.png [levels]` (mean + pure white of the fighting band).
+- [ ] Next: 8, 9, 23, 28, 33, 38, 49 are bright too but readable; ask the owner before dimming more.
+- [ ] run23.py cannot start its fights since the 50 levels (its level loop runs to 100 and cutscenes changed); adapt or retire it.
+
 ## Run 30 (2026-12-30) — owner live
 - [x] 50 levels: LEVELS.depth(n) = 2n (level 1 = 1) feeds difficulty, item level, runes, keys and art-env; saves flagged l50.
 - [x] SCENES.add(n, {...}) one place per level; BOSSKIT.look(n, {...}) one guardian per level; STORY (story.js, off under webdriver unless
       window.STORY_TEST). Check: `python3 run32.py`; HUD + locks: `python3 run31.py`. Test sims now use levels 1,10,20,30,40,50.
-- [ ] The `hurt` pose of several guardians is close to idle; 32 is small for a guardian. Older run11-run30 scripts not adapted to 50 levels.
+- [x] Guardians' `hurt` pose and the size of 32 (done run 31).
+- [ ] Older run11-run30 scripts not adapted to 50 levels.
 - [ ] Owner: frame rate of the new settings on the phone? Bosses 13 / 14 reach far with their weapons: fair?
 
 ## Run 29 (2026-12-30) — owner live
@@ -44978,7 +45325,7 @@ window.STORY = {
       Owner: do the brute's charge and the hounds' leaps read better on the phone?
 - [ ] Found, not changed: a frost hound that is already closer than 70 px never leaps, it just stands on the hero. Changing it alters
       difficulty: ask the owner first.
-- [ ] Next: hirelings' state changes as one figure too (companion.js).
+- [x] Hirelings' state changes as one figure too (companion.js, done run 31).
 
 ## Run 27 (2026-12-29) — "movement animations polished to perfection" note
 - [x] Pose tweens instead of cross-fades (art-heroes-a.js TW / tweenPose / tweenFrame / wholePose; art-heroes-b.js D.tw / tweenPose), draw-only.
@@ -45002,7 +45349,7 @@ window.STORY = {
       `combo` = combos only; shots/r26_turn.png, r26_combo.png).
       Owner: is the turn quick enough on the phone, or does it feel soft? (heroTurnTick 0.15 / 0.09)
 - [x] Dodge / leap / spin / hurt -> strike cross-fade, standing idle -> run start (both done run 27).
-- [ ] The hero landing the last combo blow could step forward (draw-only offset).
+- [x] The hero landing the last combo blow could step forward (done run 32 as a weight shift about the feet, so they don't slide).
 
 ## Run 25 (2026-12-29) — "movement animations polished to perfection" note
 - [x] Necromancer casts on the move (art.js nCastMove, draw-only): nCast blended with nRun by speed (feet, bob, hem, cloak from the
@@ -45142,6 +45489,36 @@ window.STORY = {
 </script>
 <script type="text/plain" data-src="CHANGELOG.md">
 # Crypt of Ash — CHANGELOG
+
+## 2026-12-30 (run 32: fifty places you can hear)
+- Source restored from the published page with recover.py (byte-for-byte rebuild); baseline tests green before changes.
+- 46 of the 50 levels now sound like the place they show. Before, all ten levels of an act shared one background: the desert and the
+  furnace city sounded the same, and the cathedral under the sea dripped like a cellar. Now there are crickets and owls among the
+  graves, creaking ships and surf, whales in the deep, bellows and a far smith in the foundry, cracking ice, howling wolves, ticking
+  clockwork, pages turning in the library, whispers in the hall of mirrors. 24 new sounds, all made in the game itself.
+- The act's music fits the place too: its own key and echo (open country, cave, under water, glass) and often its own pace. A guardian
+  keeps the sounds of its level. Levels 1, 10, 20 and 40 keep the act's original sound.
+- Thunder follows the lightning over Saint Orrin's chapel (level 4). Widow's Light (19) and the burning mountain (21) now have
+  distant lightning and thunder as well.
+- The last blow of a combo has weight: standing still, the Barbarian, Paladin and Assassin rock back, throw the whole body behind the blow
+  and come upright again. Only the picture; reach, damage and timing are unchanged.
+- Fixed: after rising again from a death, the defeat music played on until the end of the level. Now the level's (or guardian's) music returns.
+- New check run34.py (embedded).
+
+## 2026-12-30 (run 31: guardians that feel the blow, hirelings that move as one)
+- Source restored from the published page with recover.py (byte-for-byte rebuild); baseline tests green before changes.
+- All 50 guardians now really take a blow: the body is thrown back with arms, head or claws flung up. Before, most of them shifted by
+  a few pixels. Heavy blows show more than light ones, blow after blow they brace themselves, and a hit from behind throws them forward.
+  Burning and poison no longer make them flinch at all.
+- A guardian that charges into the wall is now visibly stunned for as long as it lasts: it sags, sways and gasps, with lights circling
+  its head. That is your opening. Before, it stood there as if nothing had happened.
+- Sisgrael, the Praying Winter (level 32) is about a quarter larger. Her hit box is unchanged.
+- The three hirelings (Archer, Warden, Seer) move from one action into the next as one figure: setting off, stopping, striking,
+  staggering, dodging and falling. Before, they jumped from pose to pose in a single frame. Their strikes and falls are drawn finer too.
+- Fixed: when the Hollow Seer fell, its arm and shoulders vanished at once and its staff disappeared from the floor.
+- Fixed: The City Below the Sky (level 45) was so bright that heroes and foes vanished in white. It now has a dim, misty light; the
+  ice cave (32), the frozen harbour (37) and the pale page (48) are toned down as well.
+- Purely visual: attack timing, damage, hit areas, loot and balance are unchanged. New checks run33.py and bright.py (embedded).
 
 ## 2026-12-30 (run 30: fifty places, fifty guardians, one story)
 - The campaign is 50 levels (5 acts x 10) over the same difficulty range; each level gives twice the XP and 1.5x the gold. Old saves
@@ -46117,7 +46494,7 @@ def rep(m):
     if '</'+tag in body.lower(): sys.exit('ERROR: </%s inside %s'%(tag,name))
     return '<%s>/* %s%s */\n%s</%s>'%(tag,name,extra,body,tag)
 html=re.sub(r'\{\{(script|style):([\w.-]+?)( \(fallback\))?\}\}',rep,tpl)
-DOCS=['FEEDBACK.md','BACKLOG.md','CHANGELOG.md']+sorted(os.path.basename(p) for p in glob.glob(os.path.join(here,'V*.md')))+['build.py','recover.py','test.py','tour.py','tiers.py','balance.py','cloth.py','bossbench.py','profile.py','turn.py','comp.py','rad.py','pal.py','walk.py','run11.py','run12.py','run13.py','run14.py','run15.py','run16.py','run17.py','run18.py','run19.py','run20.py','run21.py','run22.py','run23.py','run24.py','run25.py','run26.py','run27.py','run28.py','run29.py','run30.py','run31.py','run32.py']
+DOCS=['FEEDBACK.md','BACKLOG.md','CHANGELOG.md']+sorted(os.path.basename(p) for p in glob.glob(os.path.join(here,'V*.md')))+['build.py','recover.py','test.py','tour.py','tiers.py','balance.py','cloth.py','bossbench.py','profile.py','turn.py','comp.py','rad.py','pal.py','walk.py','run11.py','run12.py','run13.py','run14.py','run15.py','run16.py','run17.py','run18.py','run19.py','run20.py','run21.py','run22.py','run23.py','run24.py','run25.py','run26.py','run27.py','run28.py','run29.py','run30.py','run31.py','run32.py','run33.py','run34.py','bright.py']
 def docs():
     out=[]
     for n in DOCS:
@@ -48009,11 +48386,11 @@ with sync_playwright() as pw:
     # (3) the guardian of each act asks for its theme
     pg.evaluate('()=>{window.__mus=[]; const f=AUDIO.music; AUDIO.music=function(n){__mus.push(n); return f.apply(this,arguments)}}')
     pg.evaluate('()=>{window.GAME_TEST_CLASS="necromancer"; try{CHARSELECT.close()}catch(e){}; try{META.createHero("necromancer")}catch(e){}; try{META.close()}catch(e){}}')
-    for act, lvl in [(1, 5), (2, 25), (3, 45), (4, 65), (5, 85)]:
+    for act, lvl in [(1, 1), (2, 20), (3, 25), (4, 40), (5, 45)]:
         pg.evaluate('(n)=>{__mus.length=0; GAME.startLevel(n,{paid:true}); GAME.setGod(true)}', lvl); pg.wait_for_timeout(900)
         pg.evaluate('(n)=>{var L=GAME.getLevel(n); GAME.teleport(L.gateX+260)}', lvl); pg.wait_for_timeout(2600)
         m = pg.evaluate('__mus.slice()'); want = 'boss' if act == 1 else 'boss%d' % act
-        ok(want in m, 'act %d guardian (L%d) plays %s' % (act, lvl, want), m)
+        ok(any(x == want or x == '%s@%d' % (want, lvl) for x in m), 'act %d guardian (L%d) plays %s' % (act, lvl, want), m)
         if act == 2: pg.screenshot(path=os.path.join(shots, 'r21_act2_boss.png'))
         pg.evaluate('()=>{try{GAME.abandon()}catch(e){}}'); pg.wait_for_timeout(300)
     if pg.evaluate('!!(window.ENDGAME&&ENDGAME.level)'):
@@ -48840,6 +49217,132 @@ with sync_playwright() as pw:
         ok(pg.evaluate("META._sheets().some(s=>s.type==='rewards')"), 'then the rewards'); c.close()
     b.close()
 print('PAGE ERRORS:', len(errs), errs[:6]); print('FAILED:', bad); sys.exit(1 if errs or bad else 0)
+</script>
+<script type="text/plain" data-src="run33.py">
+#!/usr/bin/env python3
+"""Run 31 check. (1) Hirelings move as ONE figure: each of the three is driven through stand > run > stand > strike > hurt > dodge > death with a
+ stub api; at every change of state the first frames must be in-between poses and the picture must not jump. (2) Guardians take blows:
+ a real hit flinches (weaker when hit again at once, mirrored from behind), damage over time does not, running into a wall staggers
+ the guardian for the whole stun. Filmstrips shots/r33_<hireling>.png.   usage: python3 run33.py [film] [page.html]"""
+import os, sys, io, base64
+from playwright.sync_api import sync_playwright
+from PIL import Image, ImageChops, ImageDraw
+here = os.path.dirname(os.path.abspath(__file__)); shots = os.path.join(here, 'shots'); os.makedirs(shots, exist_ok=True); bad = []; errs = []
+FILM = 'film' in sys.argv; page = next((a for a in sys.argv[1:] if a.endswith('.html')), os.path.join(here, 'mobile.html'))
+def ok(c, l, x=''):
+    print(('  ok  ' if c else '  FAIL ') + l, x)
+    if not c: bad.append(l)
+DRIVE = '''(id)=>{ META.addGold(900000); var l=COMPANION.list().filter(c=>c.id===id)[0]; if(l.dead)COMPANION.revive(id); if(!l.hired)COMPANION.hire(id); COMPANION.setActive(id);
+  var P={x:600,y:440,vx:0,facing:1,onGround:true,hp:100,maxHp:100,plat:null}, foes=[], api={player:P,enemies:()=>foes,boss:()=>null,isSim:()=>false,bounds:()=>({min:-9999,max:9999}),targetCenter:e=>({x:e.x,y:e.y-20}),enemiesInRange:()=>[],damage:()=>0,level:()=>({n:3})};
+  COMPANION.onLevelStart(api); var C=COMPANION._c(), out=[], t=5, dt=1/60; C.y=C.py=C.gy=P.y;
+  function go(n,f){ for(var i=0;i<n;i++){ if(f)f(i); COMPANION.update(api,dt); C.invT=0.0001; C.barT=0; C.hp=Math.max(C.hp,C.state==='dead'?0:C.maxHp); C.px=C.x; C.py=C.y; t+=dt;
+    var cv=document.createElement('canvas'); cv.width=cv.height=300; var g=cv.getContext('2d'); g.setTransform(2.2,0,0,2.2,150-C.x*2.2,255-C.y*2.2); COMPANION.draw(g,C.x-400,t);
+    out.push([cv.toDataURL(),C.state,!!(C.tw&&C.tw.from)]); } }
+  var foe={x:0,y:440,h:40,hp:9e9,maxHp:9e9,active:true,hw:16};
+  go(30); go(1,()=>{P.x+=300}); go(60); go(40); foe.x=C.x+(id==='warden'?50:220); foes=[foe]; C.atkCd=0; go(75); foes=[]; go(30);
+  go(1,()=>{C.invT=0;COMPANION.hurt(5,C.x+30)}); go(30); if(id!=='warden'){ foe.x=C.x+40; foes=[foe]; C.dodgeCd=0; C.atkCd=9; go(22); foes=[]; } go(30); go(1,()=>{C.invT=0;C.hp=1;COMPANION.hurt(9999,C.x+30)}); go(66); return out }'''
+def img(u):
+    i = Image.open(io.BytesIO(base64.b64decode(u.split(',', 1)[1]))); bg = Image.new('RGBA', i.size, (92, 88, 100, 255)); bg.alpha_composite(i); return bg.convert('RGB')
+def diff(a, b): return sum(1 for v in ImageChops.difference(a, b).convert('L').tobytes() if v > 26)
+with sync_playwright() as pw:
+    b = pw.chromium.launch(executable_path='/usr/bin/google-chrome'); pg = b.new_context(viewport={'width': 952, 'height': 427}, has_touch=True, is_mobile=True).new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto('file://' + os.path.abspath(page)); pg.wait_for_timeout(1500); pg.evaluate('try{CHARSELECT.close()}catch(e){}')
+    for id in ('archer', 'warden', 'seer'):
+        f = pg.evaluate(DRIVE, id); im = [img(x[0]) for x in f]; row = []; seen = []
+        for i in range(1, len(f)):
+            if f[i][1] == f[i - 1][1]: continue
+            seen.append(f[i][1]); row += [(i - 1 + k, f[i][1]) for k in range(0, 9)] ; j = [diff(im[k], im[k + 1]) for k in range(i - 1, min(i + 9, len(im) - 1))]
+            print('  %-7s %-8s > %-8s per-frame change %s' % (id, f[i - 1][1], f[i][1], j))
+            if not FILM: ok(f[i][2] and f[min(i + 1, len(f) - 1)][2], '%s: travels into %s' % (id, f[i][1])); ok(not f[min(i + 14, len(f) - 1)][2] or f[min(i + 14, len(f) - 1)][1] != f[i][1], '%s: arrives in %s' % (id, f[i][1]))
+        if not FILM: ok(set(seen) >= {'run', 'idle', 'attack', 'hurt', 'dead'}, id + ': every state seen', seen)
+        n = 9; out = Image.new('RGB', (n * 150, (len(row) + n - 1) // n * 165)); d = ImageDraw.Draw(out)
+        for q, (i, s) in enumerate(row): out.paste(im[min(i, len(im) - 1)].resize((165, 165)).crop((8, 0, 158, 165)), (q % n * 150, q // n * 165)); d.text((q % n * 150 + 4, q // n * 165 + 3), s, fill=(255, 255, 0))
+        out.save(os.path.join(shots, 'r33_%s.png' % id))
+    if not FILM:
+        # guardians: the live pose numbers, driven through ART.drawBoss on a stepped clock
+        r = pg.evaluate('''()=>{ var T=9000, pn=performance.now; performance.now=()=>T*1000; var cv=document.createElement('canvas'); cv.width=cv.height=300; var g=cv.getContext('2d'), o={}, v=LEVELS.get(10).bossSpec; BOSSKIT.ready('10');
+          function run(st,n){ var m=0,s=0,q; for(var i=0;i<n;i++){ T+=1/60; ART.drawBoss(g,150,280,1,st,T,.8,v.kind,v.variant); q=BOSSKIT.live(); m=Math.max(m,q.hurt); s=q.stun } return {hurt:m,stun:s,dir:q.fd} }
+          run('idle',30); BOSSKIT.flinch(1,1); o.first=run('hurt',8); run('idle',12); BOSSKIT.flinch(1,1); o.again=run('hurt',8); run('idle',160); o.dot=run('hurt',8); run('idle',60); BOSSKIT.flinch(1,-1); o.back=run('hurt',8); run('idle',30); o.stun=run('stun',48); o.after=run('idle',40); performance.now=pn; return o }''')
+        ok(r['first']['hurt'] > .6, 'a solid blow flinches', r['first']); ok(0 < r['again']['hurt'] < r['first']['hurt'] * .6, 'a second blow at once: braced', r['again']); ok(r['dot']['hurt'] < .02, 'burning / poison ticks do not flinch', r['dot'])
+        ok(r['back']['dir'] == -1 and r['back']['hurt'] > .5, 'from behind it is thrown forward', r['back']); ok(r['stun']['stun'] > .95, 'stunned to the end', r['stun']); ok(r['after']['stun'] < .02, 'and recovers', r['after'])
+        for lv in (1, 12, 32, 50):
+            pg.evaluate('(n)=>{GAME.startLevel(n,{paid:true});GAME.setGod(true)}', lv); pg.wait_for_timeout(500); pg.evaluate('GAME.teleport(GAME.levelData.gateX+130)'); pg.wait_for_timeout(4200)
+            pg.evaluate("()=>{var B=GAME.boss;B.hp=B.maxHp;B.state='stun';B.st=0;B.vx=0}"); pg.wait_for_timeout(420); s = pg.evaluate('[GAME.boss.state,BOSSKIT.live()&&BOSSKIT.live().stun,BOSSKIT.live()&&BOSSKIT.live().look]'); pg.screenshot(path=shots + '/r33_stun_%d.png' % lv)
+            ok(s[0] != 'stun' or (s[1] > .5 and s[2] == str(lv)), 'level %d: the guardian staggers in the real game' % lv, s); pg.evaluate('try{GAME.abandon()}catch(e){}'); pg.wait_for_timeout(300)
+    b.close()
+print('PAGE ERRORS:', len(errs), errs[:5]); print('FAILED:', bad); sys.exit(1 if errs or bad else 0)
+</script>
+<script type="text/plain" data-src="run34.py">
+#!/usr/bin/env python3
+"""Run 32 check: every level sounds like its place, and the music comes back after a revive.
+ (1) every loop / event sample is finite, unclipped, audible; loops join without a click; prints the time each takes to make;
+ (2) offline renders of every place (actN@level, 24 s; one guardian per act bossN@level) are finite, unclipped, within 3 dB of the act's own track;
+ (3) in the game: levels ask for their place's track, guardians for theirs, 1 / 10 / 20 / 40 keep the act's; dying plays 'defeat' and rising again
+     brings the level's (or the guardian's) music back; level 4's lightning is followed by one thunder per strike.
+ Writes shots/r34_<track>.wav for the levels given with `wav=4,19,46`.   usage: python3 run34.py [quick] [wav=...]   Exit 1 on failure."""
+import os, sys, math, struct, wave, base64
+from playwright.sync_api import sync_playwright
+here = os.path.dirname(os.path.abspath(__file__)); shots = os.path.join(here, 'shots'); os.makedirs(shots, exist_ok=True); bad = []; errs = []
+QUICK = 'quick' in sys.argv; WAV = [int(x) for a in sys.argv if a.startswith('wav=') for x in a[4:].split(',')]
+def ok(c, l, x=''):
+    print(('  ok  ' if c else '  FAIL ') + l, x)
+    if not c: bad.append(l)
+KINDS = 'rain sea deep leaves night gears bellows shimmer sand flesh thunder crow owl wolf creak ice hammer clunk page glass whisper wings whale bubble'.split(); LOOPS = KINDS[:10]
+REN = '''async ([t,secs,wav])=>{ const [L,R]=await AUDIO._renderMusic(t,secs); let s=0,pk=0,nf=0,n=0; for(let i=4*44100;i<L.length;i++){ const a=L[i],b=R[i]; if(!isFinite(a)||!isFinite(b)){nf++;continue} s+=a*a+b*b; n+=2; pk=Math.max(pk,Math.abs(a),Math.abs(b)) }
+  let w=null; if(wav){ const o=new Int16Array(L.length*2); for(let i=0;i<L.length;i++){o[2*i]=Math.max(-1,Math.min(1,L[i]))*32767;o[2*i+1]=Math.max(-1,Math.min(1,R[i]))*32767} const u=new Uint8Array(o.buffer); let q=''; for(let i=0;i<u.length;i+=32768)q+=String.fromCharCode.apply(null,u.subarray(i,i+32768)); w=btoa(q) }
+  return {db:10*Math.log10(s/n+1e-12),pk,nf,w} }'''
+def act(n): return (n - 1) // 10 + 1
+with sync_playwright() as pw:
+    b = pw.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--autoplay-policy=no-user-gesture-required']); pg = b.new_context(viewport={'width': 952, 'height': 427}, has_touch=True, is_mobile=True).new_page()
+    pg.on('pageerror', lambda e: errs.append(str(e))); pg.goto('file://' + here + '/mobile.html'); pg.wait_for_timeout(1500)
+    for k in KINDS:
+        r = pg.evaluate('''(k)=>{ let o={ms:0,pk:0,nf:0,rms:0,join:0}; for(let m=0;m<(%s.includes(k)?1:3);m++){ const t0=performance.now(), d=AUDIO._gen(k,m); o.ms=Math.max(o.ms,performance.now()-t0); let s=0; for(const v of d){ if(!isFinite(v))o.nf++; o.pk=Math.max(o.pk,Math.abs(v)); s+=v*v } o.rms=Math.sqrt(s/d.length);
+            let st=0; for(let i=d.length-2000;i<d.length-1;i++)st=Math.max(st,Math.abs(d[i+1]-d[i])); o.join=Math.abs(d[0]-d[d.length-1])/(st+0.01); o.end=Math.abs(d[d.length-1]) } return o }''' % LOOPS, k)
+        ok(r['nf'] == 0 and .3 < r['pk'] <= .95 and r['rms'] > .004 and (r['join'] < 3 if k in LOOPS else r['end'] < .02), k, 'peak %.2f rms %.3f join %.2f, %d ms' % (r['pk'], r['rms'], r['join'], r['ms']))
+    pl = [n for n in range(1, 51) if pg.evaluate('(n)=>!!AUDIO.place(n)', n)]; ok(len(pl) == 46 and not {1, 10, 20, 40} & set(pl), 'places', len(pl))
+    if not QUICK:
+        base = {}
+        for a in range(1, 6): base['act%d' % a] = sum(pg.evaluate(REN, ['act%d' % a, 24, 0])['db'] for _ in range(2)) / 2; bk = 'boss' if a == 1 else 'boss%d' % a; base[bk] = pg.evaluate(REN, [bk, 24, 0])['db']
+        print({k: round(v, 1) for k, v in base.items()})
+        for t, n in [('act%d' % act(n), n) for n in pl] + [('boss', 4), ('boss2', 15), ('boss3', 22), ('boss4', 33), ('boss5', 46)]:
+            r = pg.evaluate(REN, ['%s@%d' % (t, n), 24, n in WAV]); d = r['db'] - base[t]
+            ok(r['nf'] == 0 and r['pk'] < 1 and abs(d) < 3, '%s@%d' % (t, n), '%.1f dB (%+.1f) peak %.2f' % (r['db'], d, r['pk']))
+            if r['w']: w = wave.open('%s/r34_%s_%d.wav' % (shots, t, n), 'wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(44100); w.writeframes(base64.b64decode(r['w'])); w.close()
+    # the game
+    pg.touchscreen.tap(476, 300); pg.wait_for_timeout(600)
+    pg.evaluate('''()=>{ window.GAME_TEST_CLASS="necromancer"; try{CHARSELECT.close()}catch(e){}; try{META.createHero("necromancer")}catch(e){}; try{META.close()}catch(e){}; window.__amb=[]; var f=AUDIO.ambient; AUDIO.ambient=function(){ var r=f.apply(this,arguments); __amb.push([].slice.call(arguments).concat(r)); return r } }''')
+    for n in (1, 4, 15, 26, 40, 46):
+        pg.evaluate('(n)=>{__amb.length=0; GAME.startLevel(n,{paid:true});GAME.setGod(true)}', n); pg.wait_for_timeout(1200 if n != 4 else 14500); c = pg.evaluate('AUDIO.current()'); want = 'act%d' % act(n) + ('' if n in (1, 10, 20, 40) else '@%d' % n); ok(c == want, 'level %d plays its place' % n, c)
+        if n == 4: a = pg.evaluate('__amb'); ok(2 <= len(a) <= 4 and all(x[0] == 'thunder' and x[4] for x in a) and len({x[1] for x in a}) == len(a), 'one thunder per lightning', a)
+        pg.evaluate('GAME.teleport(GAME.levelData.gateX+130)'); pg.wait_for_timeout(1500); c = pg.evaluate('AUDIO.current()'); want = ('boss%d' % act(n)).replace('boss1', 'boss') + ('' if n in (1, 10, 20, 40) else '@%d' % n); ok(c == want, 'its guardian too', c)
+        pg.evaluate('try{GAME.abandon()}catch(e){}'); pg.wait_for_timeout(300)
+    for boss in (0, 1):
+        pg.evaluate('()=>{META.reviveOffer=function(f){setTimeout(function(){f(true)},900)}; GAME.startLevel(3,{paid:true}); GAME.setGod(true)}'); pg.wait_for_timeout(600)
+        if boss: pg.evaluate('GAME.teleport(GAME.levelData.gateX+130)'); pg.wait_for_timeout(1500)
+        pg.evaluate('()=>{GAME.setGod(false); GAME.player.invT=0; GAME.player.dodge=null; GAME._hurtPlayer(99999,1)}'); pg.wait_for_function('GAME.state==="dead"',timeout=9000); d = pg.evaluate('[GAME.state,AUDIO.current()]'); pg.wait_for_timeout(2200); c = pg.evaluate('[GAME.state,AUDIO.current()]')
+        ok(d == ['dead', 'defeat'] and c == ['play', 'boss@3' if boss else 'act1@3'], 'rising again brings the music back' + (' (guardian)' if boss else ''), [d, c]); pg.evaluate('try{GAME.abandon()}catch(e){}'); pg.wait_for_timeout(300)
+    print(pg.evaluate('AUDIO.stats()')); b.close()
+print('PAGE ERRORS:', len(errs), errs[:5]); print('FAILED:', bad); sys.exit(1 if errs or bad else 0)
+</script>
+<script type="text/plain" data-src="bright.py">
+"""Brightness of the fighting band per level (run 31): python3 bright.py out.png [1,2,45]. <<< = mean over 120 or over 8% pure white:
+ look at the picture; fighters must stay readable."""
+import sys,io,os
+H=os.path.dirname(os.path.abspath(__file__))
+from playwright.sync_api import sync_playwright
+from PIL import Image
+lv=[int(x) for x in sys.argv[2].split(',')] if len(sys.argv)>2 else range(1,51)
+ims=[]
+with sync_playwright() as pw:
+    b=pw.chromium.launch(executable_path='/usr/bin/google-chrome'); pg=b.new_context(viewport={'width':952,'height':427},has_touch=True,is_mobile=True).new_page()
+    pg.goto('file://'+os.path.join(H,'mobile.html')); pg.wait_for_timeout(1500); pg.evaluate('try{CHARSELECT.close()}catch(e){};try{META.close()}catch(e){}')
+    for n in lv:
+        pg.evaluate('(n)=>{GAME.startLevel(n,{paid:true});GAME.setGod(true)}',n); pg.wait_for_timeout(700); pg.evaluate('GAME.teleport(900)'); pg.wait_for_timeout(2600)
+        im=Image.open(io.BytesIO(pg.screenshot())).convert('RGB'); band=list(im.convert('L').crop((150,230,800,360)).tobytes()); m=sum(band)/len(band); w=sum(v>225 for v in band)/len(band)
+        print(n,'mean %.0f white %.0f%%'%(m,w*100), '<<<' if m>120 or w>.08 else ''); im.thumbnail((300,135)); ims.append(im)
+o=Image.new('RGB',(1500,((len(ims)+4)//5)*138))
+for i,m in enumerate(ims): o.paste(m,(i%5*300,i//5*138))
+o.save(sys.argv[1])
 </script>
 
 </body>
