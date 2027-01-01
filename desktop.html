@@ -29122,6 +29122,9 @@ B.look(50, { s: 0.9, name: 'Ozrakar', epithet: 'the Last Evil', w: 240, h: 285, 
   function progDone(n) { var p = gprog(); return !!((p && p.done && p.done[n]) || C().clears[n + ':0'] || C().clears[n + ':1'] || C().clears[n + ':2']); }
   function maxCleared() { var p = gprog(), m = C().maxLevel | 0; if (p && p.done) for (var k in p.done) if (p.done[k] && +k > m) m = +k; return m; }
   function actRank(a) { var r = 2; for (var i = a * 10 - 9; i <= a * 10; i++) r = Math.min(r, clearedTier(i)); return r; }   // run 41: the seal all ten levels of an act have reached, -1 = not all cleared
+  function actNext(a) {   // run 43: the next standard of an act {rank, left, n = a level that still keeps it}, null = the red one flies
+    var r = actRank(a) + 1, left = 0, n = 0; if (r > 2) return null; for (var i = a * 10 - 9; i <= a * 10; i++) if (clearedTier(i) < r) { left++; n = n || i; } return { rank: r, left: left, n: n };
+  }
   function beyondNow() { return tryf(function () { return window.ART.keep.beyond(); }, []); }   // run 40: keepsakes from outside the fifty levels, earned so far
   function clearedTier(n) { for (var t = 2; t >= 0; t--) if (C().clears[n + ':' + t]) return t; return progDone(n) || n <= maxCleared() ? 0 : -1; }   // run 39: highest difficulty a level was cleared on, -1 = never (town.js)
   function levelUnlocked(n) { var p = gprog(); return n <= 1 || n <= maxCleared() + 1 || !!(p && p.unlocked >= n); }
@@ -30809,7 +30812,7 @@ B.look(50, { s: 0.9, name: 'Ozrakar', epithet: 'the Last Evil', w: 240, h: 285, 
     classInfo: classInfo, openHeroes: function () { if (CS()) return openSelect({ from: 'hub' }); init(); openScreen('heroes'); },
     heroInfo: heroInfo, createHero: createHero, deleteHero: deleteHero, openSelect: openSelect, hasHero: function () { init(); return hasHero(); },
     energy: energy, energyMax: energyMax, nextEnergyIn: nextEnergyIn, runCost: runCost,
-    stars: starsOf, actStars: actStars, totalStars: totalStars, levelUnlocked: levelUnlocked, maxCleared: maxCleared, clearedTier: function (n) { init(); return clearedTier(n); }, actOf: actOf,
+    stars: starsOf, actStars: actStars, totalStars: totalStars, levelUnlocked: levelUnlocked, maxCleared: maxCleared, clearedTier: function (n) { init(); return clearedTier(n); }, actStandard: function (a) { init(); return { rank: actRank(a), next: actNext(a) }; }, actOf: actOf,
     potionSlots: function () { return M.potionSlots; }, potionBonus: function () { return 10 * M.potionLvl; },
     riftBest: function () { return M.st.riftBest; }, riftUnlocked: riftUnlocked, unlocked: unlocked, unlockAt: unlockAt, lockMsg: lockMsg, lockToast: lockToast,
     openTown: function () { openTown(); }, openWaystone: function () { init(); if (!unlocked('waystone')) return lockToast('waystone'); pushSheet({ type: 'waystone' }); }, rarityColor: rarityColor,
@@ -32807,8 +32810,8 @@ function bake(drawFn, s, def, flash) {
   }
   return c;
 }
-var NFR = { idle: 8, run: 12, attack: 16, hurt: 3, dead: 16, dodge: 8 };   // run 31: finer strikes, falls and strides
-var LOOP = { idle: 1, run: 1 };
+var NFR = { rest: 12, idle: 8, run: 12, attack: 16, hurt: 3, dead: 16, dodge: 8 };   // run 31: finer strikes, falls and strides
+var LOOP = { rest: 1, idle: 1, run: 1 };
 function makeCache(max) { return { m: new Map(), max: max }; }
 var WORLD = makeCache(112), TWEEN = makeCache(10), UI = makeCache(48);
 var bakeBudget = 0, budgetT = -1;
@@ -32851,6 +32854,10 @@ function pose(id, state, k, variant, cl) {
   var B = BODY[id], P = { lean: 0.03, fN: [4, 0], fF: [-4.5, 0], bob: 0, sway: 0, crouch: 0, headT: 0, armS: 0, hem: 0, fall: 0, cl: cl || 0 };
   var a = k * TAU;
   if (state === 'idle') { P.bob = Math.sin(a) * 0.7; P.sway = Math.sin(a + 0.6); P.armS = Math.sin(a) * 0.6; P.hem = Math.sin(a) * 1.2; }
+  else if (state === 'rest') {   // run 43: seated on a log (town.js, the hearth); the Warden has no such pose, he stands
+    P.sit = 1; P.bob = Math.sin(a) * 0.5; P.crouch = id === 'seer' ? 13.5 : B.hip - 15.5; P.lean = id === 'seer' ? 0.1 : 0.13; P.headT = id === 'seer' ? 0.06 + Math.sin(a) * 0.03 : 0.04 + Math.sin(a + 1) * 0.05; P.sway = Math.sin(a + 0.6);
+    P.armS = Math.sin(a); P.hem = id === 'seer' ? 0.6 * Math.sin(a) : 2; P.fN = [14, 0]; P.fF = [9, 0];
+  }
   else if (state === 'run') {
     P.fN = [Math.cos(a) * 11 + 1, -Math.max(0, Math.sin(a)) * 6.5]; P.fF = [Math.cos(a + PI) * 11 - 1, -Math.max(0, Math.sin(a + PI)) * 6.5];
     P.bob = -Math.abs(Math.sin(a)) * 1.8 + 0.6; P.lean = 0.15; P.armS = Math.sin(a) * 1; P.sway = Math.sin(a); P.hem = -5 + Math.sin(a * 2) * 1.5;
@@ -32904,6 +32911,7 @@ function armsArcher(P, state) {
     else { released = true; var r = ease((t - 0.62) / 0.38); hN = add(P.shN, [lerp(-7, 2, r), lerp(-3, 12, r)]); hF = add(P.shF, [lerp(17, 9, r), lerp(-1, 10, r)]); ba = lerp(-PI / 2 - 0.08, -PI / 2 + 0.4, r); }
   } else if (state === 'dodge') { hF = add(P.shF, [12, 4]); ba = -PI / 2 + 0.2; hN = add(P.shN, [-6, 9]); }
   else if (state === 'hurt') { hF = add(P.shF, [4, 11]); ba = -PI / 2 + 0.9; hN = add(P.shN, [-5, 8]); }
+  else if (state === 'rest') { hF = add(P.shF, [12, 10.5]); ba = -0.16; hN = add(P.shN, [9 + P.armS * 3.5, 9.6 - P.armS * 0.5]); }   // the bow across her knees, a cloth along it
   else if (state === 'run') { hF = add(P.shF, [8 - P.armS * 3, 10]); ba = -PI / 2 + 0.9; hN = add(P.shN, [P.armS * 7, 13]); }
   else { hF = add(P.shF, [6, 13 + P.armS * 0.4]); ba = -PI / 2 + 0.6; hN = add(P.shN, [2 + P.armS * 0.5, 14]); }
   if (state === 'dead') { hF = add(P.shF, [-4, 12]); hN = add(P.shN, [8, 6]); ba = 0.3; }
@@ -32938,7 +32946,8 @@ function armsSeer(P, state, k, variant) {
     var ta = P.atk, ua = ease(ta / 0.4), th = ta < 0.4 ? 0 : easeOut((ta - 0.4) / 0.18), ra = ta < 0.72 ? 0 : ease((ta - 0.72) / 0.28);
     hN = add(P.shN, [lerp(lerp(3, -2, ua), 17, th) * (1 - ra) + 4 * ra, lerp(lerp(12, 4, ua), -1, th) * (1 - ra) + 12 * ra]);
     hF = add(P.shF, [7 + 2 * th, 9]); sa = -PI / 2 + 0.12 + 0.18 * th * (1 - ra);
-  } else if (state === 'run') { hF = add(P.shF, [8, 9]); sa = -PI / 2 + 0.45; hN = add(P.shN, [-2 + P.armS * 3, 12]); }
+  } else if (state === 'rest') { hF = add(P.shF, [9, 8]); sa = -PI / 2 + 0.1; hN = add(P.shN, [14.5, 4 + P.armS * 0.9]); }
+  else if (state === 'run') { hF = add(P.shF, [8, 9]); sa = -PI / 2 + 0.45; hN = add(P.shN, [-2 + P.armS * 3, 12]); }
   else if (state === 'dodge') { hF = add(P.shF, [5, 7]); sa = -PI / 2 - 0.1; hN = add(P.shN, [8, 4]); }
   else if (state === 'hurt') { hF = add(P.shF, [4, 10]); sa = -PI / 2 - 0.25; hN = add(P.shN, [-4, 6]); }
   else if (state === 'dead') { hF = add(P.shF, [6 + 8 * heap, 10 + 8 * heap]); sa = -PI / 2 + heap * 1.4; hN = add(P.shN, [4, 12]); }
@@ -33175,10 +33184,11 @@ function drawSeer(g, P, state, k, variant) {
   g.quadraticCurveTo(h[0] - 9 + hem * 0.2, h[1] + 6, h[0] - 12 + hem, hy - 1);
   var n = 9;
   for (var i = 0; i <= n; i++) {
-    var u = i / n, x = lerp(h[0] - 12 + hem, h[0] + 10 + hem * 0.4, u), y = hy - (i % 2 ? 3.2 + hash(i * 3.3) * 2.5 : 0.4 * hash(i));
+    var u = i / n, x = lerp(h[0] - 12 + hem, h[0] + (P.sit ? 16 : 10) + hem * 0.4, u), y = hy - (i % 2 ? 3.2 + hash(i * 3.3) * 2.5 : 0.4 * hash(i));
     g.lineTo(x, y);
   }
-  g.quadraticCurveTo(h[0] + 7, h[1] + 4, c[0] + 6, c[1] + 1); g.closePath();
+  if (P.sit) { g.quadraticCurveTo(h[0] + 17.5, h[1] + 3, h[0] + 12.5, h[1] - 1.5); g.quadraticCurveTo(h[0] + 7, h[1] - 3.5, c[0] + 6, c[1] + 1); }   // the knees under the robe
+  else g.quadraticCurveTo(h[0] + 7, h[1] + 4, c[0] + 6, c[1] + 1); g.closePath();
   var rg = g.createLinearGradient(h[0] - 10, 0, h[0] + 10, 0); rg.addColorStop(0, RBD); rg.addColorStop(0.55, RB); rg.addColorStop(1, RBL);
   g.fillStyle = rg; g.fill(); g.strokeStyle = INK; g.lineWidth = 1.1; g.stroke();
   // folds
@@ -35153,11 +35163,15 @@ window.COMPANION = {
   var SLOT = [[-52, 134, 48, 38], [0, 134, 50, 50], [52, 134, 48, 38], [-69, 81, 42, 46], [-23, 81, 42, 46], [23, 81, 42, 46], [69, 81, 42, 46], [-62, 11, 54, 62], [62, 11, 54, 62], [0, 11, 66, 64]];
   ROMAN.forEach(function (r, i) { ST.push({ id: 'deeds' + (i + 1), bay: i, x: BAY0 + i * BAYW, name: 'Act ' + r, role: '', h: 210, hw: 96, stand: 48, kind: 'obj', act: 'Look closer', barks: [] }); });
   var BYID = {}; ST.forEach(function (s) { BYID[s.id] = s; s.base = s.barks; });
+  var HEARTH0 = 1040;
   // run 41: signposts. A tap on a board runs there. b = [text, world x to go to]; boards hang at SIGNY above the ground and point left or right
   var SIGNS = [{ x: 1310, b: [['Wall of Deeds', 2300], ['Waystone', 242]] }, { x: 2062, b: [['Beyond', 3368], ['Hearth', 1110]] }, { x: 3482, b: [['Hearth', 1110]] }], SIGNY = [100, 76], SIGNW = 92, SIGNH = 19;
+  // run 43: who you have hired but not taken along rests by the hearth. Not in ST: it is only there while somebody sits
+  var FIRE = BYID.hearth = { id: 'hearth', x: HEARTH0, name: 'By the Fire', role: '', h: 130, stand: 70, kind: 'obj', act: 'Who comes along?', barks: [], base: [] };
+  var SEAT = { archer: { x: 926, f: -1, sit: 1 }, warden: { x: 962, f: 1 }, seer: { x: 1162, f: -1, sit: 1 } }, SHORT = { archer: 'the Archer', warden: 'the Warden', seer: 'the Seer' };
   var HIRE_X = 312;   // where your hireling waits, beside the post
   var CLOTH = [['#7a5c30', '#3c2a14', '#e6c98a'], ['#5a2f8a', '#281340', '#d9b8ff'], ['#9a1a1c', '#420709', '#ffc46a']], POLE = 108;   // standards over the wall: all ten of an act on Normal / Cursed / Damned
-  var HEARTH_X = 1040, SPAWN_X = 1110, HB = 15;   // HB: the hearth sits a little behind the walking lane
+  var HEARTH_X = HEARTH0, SPAWN_X = 1110, HB = 15;   // HB: the hearth sits a little behind the walking lane
   // lights: world x, height above ground, radius (world), colour, base intensity, flicker speed
   var LIGHTS = [
     { x: HEARTH_X, y: 34, r: 360, c: [255, 150, 70], a: 0.62, f: 1 },
@@ -35642,7 +35656,40 @@ window.COMPANION = {
     wallTalk(K);
   }
   // run 40: each of the three townsfolk has a remark on the newest keepsake that is theirs to talk about. Said first when it is new, then now and then
+  var PAIRS = [   // by the fire: who, what, who answers, what
+    ['archer', 'You never sit.', 'warden', 'I sat once. A hundred years went by.'], ['warden', 'Which way do you watch?', 'archer', 'Away from the fire. That is where things come from.'],
+    ['archer', 'Does the helm come off?', 'warden', 'I have not asked it.'], ['warden', 'Your arrows are wet.', 'archer', 'They are warming. Do not stand so close.'],
+    ['seer', 'You aim before you look.', 'archer', 'I look before you speak. It saves time.'], ['archer', 'There is frost on your log.', 'seer', 'It was comfortable. Now it is also mine.'],
+    ['seer', 'One of your arrows has not landed yet.', 'archer', 'Tell me when it does. I want it back.'], ['archer', 'What do you see in the fire?', 'seer', 'Wood, mostly.'],
+    ['seer', 'You guard a post with no gate.', 'warden', 'And nobody has come through it.'], ['warden', 'Are you cold?', 'seer', 'I am the cold. Kind of you to ask.'],
+    ['seer', 'Do you remember your name?', 'warden', 'It is on a stone somewhere. I can look.'], ['warden', 'Somebody should keep first watch.', 'seer', 'Somebody does. They are on the other side of the wall.']
+  ];
+  var ALONE = {
+    archer: ['Room on the log, if you do not talk much.', 'Take me along next time. My hands are warm now.', 'Waxed the string twice. It is a quiet evening.'],
+    warden: ['I am resting. This is how I rest.', 'The fire is safe. I have been watching it.', 'When you go down again, I will be standing here.'],
+    seer: ['The fire leans away from me. We have an understanding.', 'Sit. The log will forgive us both.', 'I saw you come back before you left.']
+  };
+  var MOURN = {   // who has fallen -> what the others say until they are called back. Each of the townsfolk says it once per fall, before anything else
+    archer: { smith: 'Her bow needs no mending. She does. Go to the post.', seer: 'She is not far. She is only standing very still.', fence: 'Ivo let those candles go at cost. Tell no one.', fire_warden: 'I keep her place on the log. Nobody sits there.', fire_seer: 'Her arrows stopped in the air. I heard it from here.' },
+    warden: { smith: 'I will beat the dents out of his helm. You see to the rest of him.', seer: 'He is waiting at a gate, out of habit. Call him.', fence: 'Somebody asked me for that shield. I said no. Me!', fire_archer: 'He held the door. That is all I will say about it.', fire_seer: 'He has lain down. He will be annoyed about that.' },
+    seer: { smith: 'That bowl of soup is still on my anvil. I have not thrown it out.', seer: 'An empty hood grows emptier. Call, and it will answer.', fence: 'I cannot price that hood. It looks back.', fire_archer: 'The log is only cold because of the night now.', fire_warden: 'The frost has melted. I do not like it.' }
+  };
+  function resting() { return locked('hireling') ? [] : tryf(function () { return window.COMPANION.list().filter(function (c) { return c.hired && !c.active && !c.dead && SEAT[c.id]; }).map(function (c) { return c.id; }); }, []); }
+  function restSet() {
+    var was = S.rest, now = resting(), R = S.rest = {}; for (var id in was || {}) if (was[id].k > 0) R[id] = { on: false, k: was[id].k };
+    now.forEach(function (q) { R[q] = { on: true, k: !was || S.red ? 1 : was[q] ? was[q].k : 0 }; });
+    S.resters = now; FIRE.role = now.length === 3 ? 'All three rest here' : now.map(function (q) { return SHORT[q]; }).join(' and ').replace(/^t/, 'T') + (now.length > 1 ? ' rest here' : ' rests here');
+    if (!now.length) { delete S.barks.hearth; delete S.barks.hearth2; }
+  }
+  function fireTalk(force) {   // one says something, another answers; who is alone talks to you
+    if (!S.resters || !S.resters.length || (!force && (S.barkCd.hearth || -99) > S.t)) return; var R = S.resters, pool = [], F = S.fallen, m = null, q;
+    if (F && S.fireF !== F.id) { S.fireF = F.id; R.forEach(function (id) { var l = MOURN[F.id] && MOURN[F.id]['fire_' + id]; if (l) { if (!m) m = [id, l]; else if (m.length < 3) m.push(id, l); } }); }
+    if (!m) { if (R.length > 1) PAIRS.forEach(function (p) { if (R.indexOf(p[0]) >= 0 && R.indexOf(p[2]) >= 0) pool.push(p); }); else pool = ALONE[R[0]].map(function (l) { return [R[0], l]; }); SV.fire = (SV.fire | 0) + 1; save(); m = pool[SV.fire % pool.length]; }
+    q = Math.max(3.2, 1.6 + m[1].length * 0.05); S.barks.hearth = { text: m[1], t: 0, dur: m[2] ? q + 2.2 : q + 0.8, x: SEAT[m[0]].x }; if (m[2]) S.barks.hearth2 = { text: m[3], t: -1.5, dur: Math.max(3.4, 1.8 + m[3].length * 0.05), x: SEAT[m[2]].x }; else delete S.barks.hearth2;
+    S.barkCd.hearth = S.t + 20;
+  }
   function wallTalk(K) {
+    restSet();
     var W = S.wall, said = SV.said && typeof SV.said === 'object' ? SV.said : {}, H = S.hire = locked('hireling') ? null : tryf(function () { var a = window.COMPANION.active(); return a && a.id ? { id: a.id, name: a.name, dead: !!a.dead, vf: 1 } : null; }, null), hp = BYID.hireling;
     hp.role = !H ? 'Swords for hire' : H.dead ? H.name + ' has fallen' : H.name + ' waits'; hp.barks = hp.base; hp.news = null; hp.sayX = null; hp.act = 'Read the notices'; S.fallen = null;
     if (H && H.dead) { S.fallen = { id: H.id, name: H.name, k: 1 }; hp.sayX = HIRE_X; hp.saidKey = null; hp.barks = VIGS[H.id] || hp.base; hp.act = 'Call back the ' + H.name.split(' ').pop(); H = S.hire = null; }
@@ -35654,14 +35701,16 @@ window.COMPANION = {
       }
     }
     ST.forEach(function (s) {
-      if (s.kind !== 'npc') return; s.barks = s.base; s.news = null; if (!K || !K.say) return;
+      if (s.kind !== 'npc') return; s.barks = s.base; s.news = null; var mf = S.fallen && MOURN[S.fallen.id], md = SV.mourn && typeof SV.mourn === 'object' ? SV.mourn[S.hero.cls] : null;
+      s.mourn = mf ? mf[s.id] : null; if (s.mourn) { s.barks = s.barks.concat(s.mourn); if (Array.isArray(md) && md[0] === S.fallen.id && md.indexOf(s.id) > 0) s.mourn = null; } if (!K || !K.say) return;
       var best = 0, q, n, i; for (i = W.fresh.length - 1; i >= 0 && !best; i--) { q = K.say(W.fresh[i]); if (q && q.who === s.id) best = W.fresh[i]; }
       for (n = 50; n > 0 && !best; n--) if (W.tier[n] >= 0 && (q = K.say(n)) && q.who === s.id) best = n;
       for (i = W.bey.length - 1; i >= 0 && !best; i--) if ((q = K.say(W.bey[i])) && q.who === s.id) best = W.bey[i];
-      if (!best) return; s.barks = s.base.concat(K.say(best).text); if (said[S.hero.cls + '.' + s.id] !== best) s.news = best;
+      if (!best) return; s.barks = s.barks.concat(K.say(best).text); if (said[S.hero.cls + '.' + s.id] !== best) s.news = best;
     });
   }
   function tellNews(s) {   // the remark that is waiting, once
+    if (s.mourn) { var ml = s.mourn, mo = SV.mourn && typeof SV.mourn === 'object' ? SV.mourn : (SV.mourn = {}), mc = S.hero.cls; s.mourn = null; if (!Array.isArray(mo[mc]) || mo[mc][0] !== S.fallen.id) mo[mc] = [S.fallen.id]; mo[mc].push(s.id); save(); return ml; }
     if (!s.news) return ''; if (!SV.said || typeof SV.said !== 'object') SV.said = {}; SV.said[S.hero.cls + '.' + (s.saidKey && s.sayX != null ? s.saidKey : s.id)] = s.news; s.news = null; save(); return s.barks[s.barks.length - 1];
   }
   function wallNews() {
@@ -36062,7 +36111,7 @@ window.COMPANION = {
       out = s.b[s.b.length > 1 && h < (SIGNY[0] + SIGNY[1]) / 2 ? 1 : 0]; }); return out;
   }
   function pickStation(px, py) {
-    var best = null, bd = 1e9;
+    var best = null, bd = 1e9, fh = (S.gy - py) / S.u; if (fh > -8 && fh < 112 && (S.resters || []).some(function (id) { return Math.abs(px - sx(SEAT[id].x)) < 20 * S.u; })) return FIRE;   // run 43
     ST.forEach(function (s) {
       var x = (s.x - S.cam) * S.u, top = S.gy - (s.h + 34) * S.u * (s.kind === 'npc' ? HS : 1), hw = (s.hw || (s.kind === 'npc' ? 34 : 44)) * S.u, bot = S.gy + 24 * S.u;
       var dx = Math.max(0, Math.abs(px - x) - hw), dy = py < top ? top - py : py > bot ? py - bot : 0, dist = Math.hypot(dx, dy) - (dx === 0 && dy === 0 ? 100 - Math.abs(px - x) / 100 : 0);
@@ -36094,7 +36143,7 @@ window.COMPANION = {
     if (!S) return; var s = BYID[id]; if (!s) return;
     if (S.pn) closePanel(true);
     var side = S.hero.x <= s.x ? -1 : 1;
-    if (id === 'waystone') side = 1; else if (id === 'fence') side = -1; else if (id === 'smith') side = 1; else if (id === 'hireling' && (S.hire || S.fallen)) side = 1;
+    if (id === 'waystone') side = 1; else if (id === 'fence') side = -1; else if (id === 'smith') side = 1; else if (id === 'hireling' && (S.hire || S.fallen)) side = 1; else if (id === 'hearth' || (id === 'codex' && (S.resters || []).indexOf('seer') >= 0)) side = 1; else if (id === 'stash' && (S.resters || []).indexOf('archer') >= 0) side = -1;   // not in front of who sits there
     var tx = clamp(s.x + side * s.stand, 40, WW - 40);
     S.target = { x: tx, id: id, run: far(tx) }; hintOff();
     if (tapped) sfx('click', { vol: 0.35 });
@@ -36136,6 +36185,7 @@ window.COMPANION = {
     if (moved > 0.05 && ((prevPh < 0.5 && h.phase >= 0.5) || h.phase < prevPh)) sfx('step_stone', { vol: 0.2, rate: 0.95 + Math.random() * 0.1 });
     var near = null, nd = 1e9;
     ST.forEach(function (s) { var d = Math.abs(s.x - h.x); if (d < nd) { nd = d; near = s; } });
+    if (S.resters && S.resters.length && Math.abs(FIRE.x - h.x) < nd) { nd = Math.abs(FIRE.x - h.x); near = FIRE; }
     S.near = nd < 112 ? near : null;
     if (S.near && !S.pn && !S.ext && !fast()) bark(S.near, false);
     updAct();
@@ -36178,6 +36228,7 @@ window.COMPANION = {
     talk(tg.id);
   }
   function bark(s, force) {
+    if (s === FIRE) { fireTalk(force); return; }
     if (!force && (S.barkCd[s.id] || -99) > S.t) return;
     if (!s.barks.length) return;
     S.barkCd[s.id] = S.t + 28;
@@ -36279,7 +36330,7 @@ window.COMPANION = {
     if (!S.red) { var mw = L.mist.width * 0.7; for (var m = 0; m < 2; m++) { var mx = (((t * (8 + m * 5) * u - S.cam * u * (0.9 + m * 0.15)) % mw) + mw) % mw - mw; ctx.globalAlpha = 0.55; for (var xx = mx; xx < W; xx += mw) ctx.drawImage(L.mist, xx, gy - L.mist.height * (0.75 - m * 0.2)); } ctx.globalAlpha = 1; }
     drawHearthFire();
     drawSeerCandles();
-    ST.forEach(function (s) { if (s.kind === 'npc' && s.x > wmin && s.x < wmax) drawNPC(s); }); drawVigil(); drawHire();
+    ST.forEach(function (s) { if (s.kind === 'npc' && s.x > wmin && s.x < wmax) drawNPC(s); }); drawRest(); drawVigil(); drawHire();
     drawHearthStones(true);
     drawTapMark();
     drawHero();
@@ -36515,7 +36566,7 @@ window.COMPANION = {
     var f0 = S.fallen, h0 = S.hire && S.hire.id; if (!opened) wallTalk(tryf(function () { return ART().keep; }, null));
     var F = S.fallen, H = S.hire, vg = SV.vigil && typeof SV.vigil === 'object' ? SV.vigil : (SV.vigil = {}), cls = S.hero.cls;
     if (F) { if (vg[cls] !== F.id) { vg[cls] = F.id; save(); if (opened) toast(F.name + ' has fallen. Candles burn at the Hireling Post'); } F.k = opened || S.red ? 1 : f0 && f0.id === F.id ? f0.k : 0; }
-    else if (vg[cls]) { delete vg[cls]; save(); }
+    else if (vg[cls]) { delete vg[cls]; if (SV.mourn) delete SV.mourn[cls]; save(); }
     if (opened || !H || H.id === h0) return;
     H.in = S.red ? 1 : 0; S.out = f0 || null; var back = f0 && f0.id === H.id, c = VIGC[H.id] || [255, 200, 120], i;
     if (!S.red) for (i = 0; i < (back ? 34 : 14); i++) S.motes.push({ x: HIRE_X + (Math.random() - 0.5) * 46, y: Math.random() * 40, vx: (Math.random() - 0.5) * 22, vy: 24 + Math.random() * 62, age: 0, life: 1 + Math.random() * 1.3, s: 4 + Math.random() * 5, c: c });
@@ -36555,6 +36606,16 @@ window.COMPANION = {
     ctx.globalCompositeOperation = 'lighter'; var gl = tintGlow([255, 170, 90]), gt = tintGlow(c), fl = S.red ? 1 : 0.9 + 0.1 * S.flick * Math.sin(S.t * 5.1), on = S.fallen ? a : a * a * a;
     ctx.globalAlpha = 0.5 * on * fl; ctx.drawImage(gl, -52, -62, 54, 84); ctx.drawImage(gl, 2, -66, 54, 84); ctx.globalAlpha = (0.24 + 0.08 * (S.red ? 0 : Math.sin(S.t * 1.4))) * on; ctx.drawImage(gt, -46, -82, 92, 96);
     ctx.globalAlpha = 0.5 * on; ctx.scale(1, 0.18); ctx.drawImage(gl, -74, -74, 148, 148); ctx.restore();
+  }
+  function drawRest() {   // run 43: the others, by the hearth
+    var u = S.u, sc = HS * u, ctx = S.ctx, dt = S.dtLast || 1 / 60, px = Math.round(sc * S.dpr * 100) / 100, warm = tintGlow([255, 150, 70]);
+    ['archer', 'warden', 'seer'].forEach(function (id, i) {
+      var r = S.rest && S.rest[id], q = SEAT[id], x = sx(q.x), a; if (!r) return; r.k = clamp(r.k + (r.on ? dt : -dt) / 0.9, 0, 1); if (!r.on && !r.k) { delete S.rest[id]; return; }
+      if (x < -90 * u || x > S.W + 90 * u) return; a = eio(r.k); shadowE(ctx, x + q.f * 3 * u, S.gy + 1 * u, (q.sit ? 30 : 26) * sc, 4.5 * sc, 0.55 * a);
+      ctx.save(); ctx.globalAlpha = a; ctx.translate(x, S.gy); ctx.scale(sc * q.f, sc);
+      tryf(function () { window.COMPANION.drawSprite(ctx, id, 0, 0, 1, q.sit ? 'rest' : 'idle', S.red ? 0 : (S.t / (q.sit ? 3.4 : 2.6) + i * 0.37) % 1, { scale: px, force: true }); }); ctx.restore();
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.16 * a * S.flick; var gx = x + (q.x < HEARTH_X ? 14 : -14) * u; ctx.drawImage(warm, gx - 34 * u, S.gy - 74 * u, 68 * u, 78 * u); ctx.restore();
+    });
   }
   function drawHire() {   // run 41: the hireling you chose waits beside the post
     var H = S.hire, x = sx(HIRE_X), u = S.u, sc = HS * u, ctx = S.ctx; if (!H || x < -90 * u || x > S.W + 90 * u) return;
@@ -36706,7 +36767,7 @@ window.COMPANION = {
   /* ---- name plates + greeting barks (canvas) */
   function drawPlates() {
     var ctx = S.ctx, u = S.u, fs = Math.round(clamp(11 * u, 10, 15)), dt = S.dtLast || 1 / 60, late = [], put = [];   // late: what is said goes over every name plate
-    ST.forEach(function (s) {
+    (S.resters && S.resters.length ? ST.concat(FIRE) : ST).forEach(function (s) {
       var x = sx(s.x); if (x < -120 || x > S.W + 120) return;
       var mine = S.pn && S.pn.id === s.id; if (S.pn && !mine) return;
       var near = S.near === s, top = S.gy - s.h * u * (s.kind === 'npc' ? HS : 1) - 14 * u;
@@ -36714,7 +36775,8 @@ window.COMPANION = {
       ctx.font = '700 ' + fs + 'px Cinzel, serif'; var w1 = ctx.measureText(s.name).width;
       ctx.font = 'italic 500 ' + Math.round(fs * 1.1) + 'px "Cormorant Garamond", serif'; var w2 = ctx.measureText(s.role).width;
       var bw = Math.max(w1, w2) + 18, bh = fs * 2.3 + 8, yb = top - bh, px = s.bay >= 0 && !near ? x : clamp(x, bw / 2 + 4, S.W - bw / 2 - 4);
-      var lkd = locked(s.id); ctx.save(); ctx.globalAlpha = s.pf * (lkd ? 0.62 : 1);
+      var lkd = locked(s.id); ctx.save(); ctx.globalAlpha = s.pf * (lkd ? 0.62 : 1) * (near || mine ? 1 : clamp(1 - Math.max(-x, x - S.W) / (30 * u), 0, 1));   // run 43: what stands off the screen no longer pushes its name over somebody else's
+     
       ctx.fillStyle = 'rgba(4,3,6,0.62)'; ctx.strokeStyle = near ? 'rgba(230,190,110,0.6)' : 'rgba(150,118,72,0.3)'; ctx.lineWidth = 1;
       ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(px - bw / 2, yb, bw, bh, 3); else ctx.rect(px - bw / 2, yb, bw, bh); ctx.fill(); ctx.stroke();
       ctx.textAlign = 'center'; ctx.textBaseline = 'top';
@@ -36722,8 +36784,8 @@ window.COMPANION = {
       ctx.font = 'italic 500 ' + Math.round(fs * 1.1) + 'px "Cormorant Garamond", serif'; ctx.fillStyle = 'rgba(205,190,160,0.85)'; ctx.fillText(lkd ? 'Level ' + lockLvl(s.id) : s.role, px + (lkd ? 6 : 0), yb + 4 + fs + 1);
       if (lkd) { var lw = ctx.measureText('Level ' + lockLvl(s.id)).width / 2, lx = px - lw - 6, ly = yb + 4 + fs * 1.62; ctx.fillStyle = ctx.strokeStyle = '#c8a050'; ctx.fillRect(lx, ly, 8, 6); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(lx + 4, ly, 2.6, Math.PI, 0); ctx.stroke(); }
       ctx.restore();
-      var b = S.barks[s.id];
-      if (b && !S.pn && b.t >= 0) late.push([b.t, function () { if (s.sayX != null) x = sx(s.sayX);
+      [s.id, s.id + '2'].forEach(function (bi) { var b = S.barks[bi];
+      if (b && !S.pn && b.t >= 0) late.push([b.t, function () { var x = sx(b.x != null ? b.x : s.sayX != null ? s.sayX : s.x);
         var k = b.t / b.dur, a = k < 0.1 ? k / 0.1 : k > 0.85 ? (1 - k) / 0.15 : 1, bf = Math.round(fs * 1.28);
         ctx.font = 'italic 600 ' + bf + 'px "Cormorant Garamond", serif';
         var lines = wrap(ctx, '\u201c' + b.text + '\u201d', 250 * Math.max(0.9, u)), lh = bf * 1.1, bh2 = lines.length * lh + 10, bw2 = 0;
@@ -36740,7 +36802,7 @@ window.COMPANION = {
         ctx.fillStyle = '#ecdcb8'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
         lines.forEach(function (l, i) { ctx.fillText(l, bx, by + 5 + i * lh); });
         ctx.restore();
-      }]);
+      }]); });
     });
     S.said = []; late.sort(function (p, q) { return p[0] - q[0]; }).forEach(function (f) { f[1](); });
   }
@@ -36764,8 +36826,8 @@ window.COMPANION = {
     if (id === 'stash') ok = tryf(function () { var m = MT(); if (!has(m, 'open')) return false; m.open('character'); return true; }, false);
     else if (id === 'altar') ok = tryf(function () { var R = window.RUNES; if (!has(R, 'open')) return false; R.open({ onClose: function () { refreshPurse(); } }); return true; }, false);
     else if (id === 'codex') ok = tryf(function () { var C = window.CODEX; if (!has(C, 'open')) return false; C.open('bestiary', { onClose: function () { } }); return true; }, false);
-    else if (id === 'hireling') ok = tryf(function () { var C = window.COMPANION; if (!has(C, 'panel')) return false; C.panel(); return true; }, false);
-    if (ok) { S.ext = id; S.extT = 0; S.joy = null; S.keys = {}; sfx(id === 'stash' ? 'chest' : 'click', { vol: 0.5 }); updAct(); }
+    else if (id === 'hireling' || id === 'hearth') ok = tryf(function () { var C = window.COMPANION; if (!has(C, 'panel')) return false; C.panel(); return true; }, false);
+    if (ok) { if (id === 'hearth') id = 'hireling'; S.ext = id; S.extT = 0; S.joy = null; S.keys = {}; sfx(id === 'stash' ? 'chest' : 'click', { vol: 0.5 }); updAct(); }
     else { bark(s, true); toast('That is not ready yet \u2014 coming soon.', true); }
   }
   function openPanel(id) {
@@ -37034,6 +37096,7 @@ window.COMPANION = {
     _layers: function () { var o = {}; if (S) ['sky', 'far', 'mid', 'near', 'fg'].forEach(function (k) { o[k] = []; S.L[k].L.tiles.forEach(function (tl) { var c = canvasOf(32, 24), g = c.getContext('2d'); g.drawImage(tl.c, 0, 0, 32, 24); var d = g.getImageData(0, 0, 32, 24).data; for (var i = 0; i < d.length; i++) o[k].push(d[i]); }); }); return o; },   // test hook (run44.py)
     _said: function () { return S ? S.said.slice() : []; },   // run46.py: [x, width, seen] of each speech bubble on screen
     _fg: function () { return S ? S.L.fgp.map(function (p) { return { x: p.x - S.cam * S.u * S.L.fg.f, w: p.w, top: p.top, bot: p.bot, a: p.a }; }) : []; },   // run46.py
+    rest: function () { var o = {}; if (S) for (var k in S.rest) o[k] = S.rest[k].k; return S ? { k: o, who: S.resters.slice(), role: FIRE.role, said: [S.barks.hearth, S.barks.hearth2].map(function (b) { return b ? b.text : ''; }), seats: SEAT, pairs: PAIRS, alone: ALONE, mourn: MOURN } : null; },   // run47.py
     says: function (id) { var s = BYID[id]; return S && s ? { news: s.news || 0, bark: S.barks[id] ? S.barks[id].text : '', greet: S.pn && S.pn.id === id ? S.pn.greet : '', lines: s.barks.slice() } : null; },
     state: function () { return S ? { hero: { x: Math.round(S.hero.x), vx: Math.round(S.hero.vx), facing: S.hero.facing, vf: S.hero.vf, xf: S.hero.x, phase: S.hero.phase, cls: S.hero.cls }, npc: ST.reduce(function (o, s) { if (s.kind === 'npc') o[s.id] = s.vf; return o; }, {}), cam: Math.round(S.cam), near: S.near && S.near.id, hire: S.hire && S.hire.id, fallen: S.fallen && S.fallen.id, vigil: S.fallen || S.out ? (S.fallen || S.out).k : 0, hireIn: S.hire ? S.hire.in == null ? 1 : S.hire.in : 0, panel: S.pn && S.pn.id, tab: S.pn && S.pn.tab, ext: S.ext, walking: !!S.target, drawMs: Math.round(S.drawMs * 10) / 10 } : null; }
   };
@@ -45755,6 +45818,32 @@ window.STORY = {
     });
     return hits;
   }
+  // run 43: the standards on the map. An act shows the one it has earned; when a single level keeps it from the next, that one hangs there as an outline and beats, and its level wears it too
+  var STDC = [['#8a6836', '#e6c98a', 'bronze'], ['#6b38a6', '#d9b8ff', 'violet'], ['#a81e20', '#ffc46a', 'red']], stdA = null, stdT = -9;
+  function mapStd(a) { var m = META_(); if (!m || typeof m.actStandard !== 'function') return null; if (!stdA || realT - stdT > 1 || realT < stdT) { stdT = realT; stdA = [null]; for (var i = 1; i <= 5; i++) stdA.push(m.actStandard(i)); } return stdA[a]; }
+  function oneLeft(a) { var q = mapStd(a), n = q && q.next; return n && n.left === 1 ? n : null; }
+  var stdSeen = [];
+  function drawStandard(x, y, k, r, due) {   // foot of the pole at x, y; due = not earned yet
+    var c = STDC[r], beat = due ? reducedMotion ? 0.8 : 0.62 + 0.38 * Math.sin(realT * 3.4) : 1, i, n = r + 1;
+    ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.lineJoin = 'round';
+    if (due) { var gl = ctx.createRadialGradient(0, -24, 2, 0, -24, 26); gl.addColorStop(0, c[1]); gl.addColorStop(1, 'rgba(0,0,0,0)'); ctx.globalAlpha = 0.34 * beat; ctx.fillStyle = gl; ctx.fillRect(-26, -50, 52, 52); ctx.globalAlpha = 1; }
+    ctx.strokeStyle = '#07050a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -42); ctx.moveTo(-10, -38); ctx.lineTo(10, -38); ctx.stroke(); ctx.strokeStyle = '#a8844a'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-8, -37); ctx.lineTo(-8, -13); for (i = 0; i < n; i++) { ctx.lineTo(-8 + 16 * (i + 0.5) / n, -6); if (i < n - 1) ctx.lineTo(-8 + 16 * (i + 1) / n, -12); } ctx.lineTo(8, -13); ctx.lineTo(8, -37); ctx.closePath();
+    ctx.fillStyle = due ? 'rgba(10,7,12,0.82)' : c[0]; ctx.fill(); ctx.strokeStyle = '#07050a'; ctx.lineWidth = due ? 3.4 : 1.6; ctx.stroke(); if (due) { ctx.globalAlpha = beat; ctx.strokeStyle = c[1]; ctx.lineWidth = 1.6; ctx.stroke(); ctx.globalAlpha = 1; }
+    if (due) { ctx.fillStyle = c[1]; ctx.fillRect(-1.4, -32, 2.8, 10); ctx.fillRect(-1.4, -19.5, 2.8, 3); }
+    else { ctx.strokeStyle = c[1]; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-4.5, -29); ctx.lineTo(0, -25); ctx.lineTo(4.5, -29); ctx.moveTo(-4.5, -23); ctx.lineTo(0, -19); ctx.lineTo(4.5, -23); ctx.stroke(); }
+    ctx.restore();
+  }
+  function drawMapStandards(hits) {
+    stdSeen = []; function put(m, x, y, k, rk, due) { stdSeen.push([m.n, rk, due]); drawStandard(x, y, k, rk, due); }
+    (hits || []).forEach(function (m) {
+      var r = m.r || 40, n, q;
+      if (mapView === 'acts') {
+        q = mapStd(m.n); if (!q) return; n = oneLeft(m.n); if (q.rank >= 0) put(m, m.x - r * 0.84, m.y + r * 0.2, r / 44, q.rank, false); if (!n) return;
+        put(m, m.x + r * 0.84, m.y + r * 0.2, r / 44, n.rank, true);
+      } else if (mapView === 'act') { n = oneLeft(mapAct); if (n && n.n === m.n) put(m, m.x + r * 1.02, m.y - r * 0.1, Math.max(0.72, r / 46), n.rank, true); }
+    });
+  }
   function drawMapScreen() {
     var hits = null, n, L0 = SA.l, R0 = UW - SA.r, T0 = SA.t;
     mapUi = [];
@@ -45775,7 +45864,7 @@ window.STORY = {
       hits = hits || [];
       if (!hasArt('drawLevelMap')) drawText(mapView === 'acts' ? 'Choose an Act' : 'The Descent', UW / 2, T0 + 84, 30, '#e9d6a8');
     }
-    mapHits = hits;
+    mapHits = hits; drawMapStandards(hits);
     // top bar: back, character, tier toggle
     smallBtn(mapUi, mapView === 'act' && EXT ? '\u25c0 Acts' : (META_() ? '\u25c0 Sanctuary' : '\u25c0 Title'), L0 + 10, T0 + 10, 132, 44, 'back');
     ctx.fillStyle = 'rgba(10,8,12,0.6)'; roundRect(L0 + 150, T0 + 12, 150, 40, 8); ctx.fill();
@@ -45811,6 +45900,10 @@ window.STORY = {
       drawEnergyCost(px + pw - 50, py + ph / 2, cost);
       mapUi.push({ x: px, y: py, w: pw, h: ph, act: 'play' });
     }
+    if (mapView === 'act' && !toast) {
+      var nx = oneLeft(mapAct);
+      if (nx && nx.n === mapSel) { var ns = 'Clear it' + (nx.rank ? ' on ' + TIER_NAMES[nx.rank] : '') + ' for a ' + STDC[nx.rank][2] + ' standard', nc = (L0 + 248 + R0 - 262) / 2, nw = Math.min(R0 - 262 - L0 - 248, 330); ctx.fillStyle = 'rgba(10,8,12,0.92)'; roundRect(nc - nw / 2, B - 126, nw, 25, 7); ctx.fill(); ctx.strokeStyle = STDC[nx.rank][1]; ctx.lineWidth = 1.2; ctx.stroke(); drawText(ns, nc, B - 113, 14, STDC[nx.rank][1], 'center', 'italic'); }
+    }
     var ru = riftUnlocked();
     ctx.fillStyle = ru ? 'rgba(40,8,18,0.95)' : 'rgba(24,20,24,0.9)'; ctx.strokeStyle = ru ? 'rgba(255,90,70,0.8)' : 'rgba(120,110,90,0.4)'; ctx.lineWidth = 2.5;
     roundRect(L0 + 10, B - 98, 228, 82, 12); ctx.fill(); ctx.stroke();
@@ -45819,6 +45912,7 @@ window.STORY = {
     if (ru) drawEnergyCost(L0 + 196, B - 57, energyCost('rift', 0));
     mapUi.push({ x: L0 + 10, y: B - 98, w: 228, h: 82, act: 'rift' });
     if (mapView === 'acts') drawText(DESK ? 'Click an act, or choose with \u2190 \u2192 and press Enter' : 'Tap an act to open its map', UW / 2, B - 50, 16, '#8f8370', 'center', 'italic');
+    if (mapView === 'acts' && !toast) { var na = [1, 2, 3, 4, 5].filter(oneLeft)[0], no = na && oneLeft(na); if (no) drawText('Level ' + no.n + (no.rank ? ' on ' + TIER_NAMES[no.rank] : '') + ' wins you the ' + STDC[no.rank][2] + ' standard of Act ' + ['I', 'II', 'III', 'IV', 'V'][na - 1], Math.max(UW / 2, L0 + 440), B - 26, 15, STDC[no.rank][1], 'center', 'italic'); }
     if (DESK && mapView === 'act') drawText('\u2190 \u2192 choose a level  \u00b7  Enter descends  \u00b7  Esc back  \u00b7  wheel scrolls', UW / 2, T0 + 150, 13, '#8f8370', 'center', 'italic');
     if (DESK && mapView === 'acts' && hits) { var ah = null; for (var hi = 0; hi < hits.length; hi++) if (hits[hi].n === mapAct) ah = hits[hi];
       if (ah) { ctx.save(); ctx.strokeStyle = 'rgba(240,212,138,' + (0.5 + 0.4 * Math.sin(realT * 5)) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(ah.x, ah.y, (ah.r || 40) + 10, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); } }
@@ -46236,6 +46330,7 @@ window.STORY = {
     _killBoss: function () { if (!bossTriggered) { player.x = GATE_X + 160; triggerBoss(); } if (!boss || boss.dead) return false; boss.state = 'idle'; boss.hp = 0; killBoss(); return true; },   // dev: rad.py, run23.py, run29.py
     notice: function (t2, c2) { notice(t2, c2); }, numbers: function (m) { return m ? setNumMode(m) : NUMMODE; },
     _spawnEnemy: function (type, x) { var e = makeEnemy(type, x, type === 'bat' ? { y: 160 } : {}); e.active = true; e.minX = worldMin + 14; e.maxX = GATE_X - 30; enemies.push(e); return e; },   // dev: run28.py
+    _mapStd: function () { return stdSeen.slice(); }, _mapView: function (v, a, n) { openMap(); stdA = null; mapView = v; if (a) { mapAct = a; mapSel = n; centerMapOn(n); } },   // run47.py
     _hurtEnemy: function (e, dmg, fromX, kb) { if (e && !e.dead) hurtEnemy(e, dmg, fromX, kb); return !!(e && e.dead); },   // dev: run22.py
     getLevel: function (n) { return getLevel(n); },
     simLevel: function (n, o) { return simLevel(n, o); },
@@ -46309,6 +46404,8 @@ window.STORY = {
 > be lost again.
 
 ## Open notes
+- (run 43, 2027-01-01: no new owner notes; for "strong replayability and rewarding moments" the hirelings you leave behind rest and talk by the hearth, the town speaks of the fallen, and the
+  map shows your standards and the one level that keeps you from the next.)
 - (run 42, 2027-01-01: no new owner notes; for "strong replayability and rewarding moments" a fallen hireling is mourned at the post and can be called back there, and the
   standards you have earned hang on the hub.)
 - (run 41, 2027-01-01: no new owner notes; for "rewarding moments" each finished act now raises a standard over the Wall of Deeds, for "movement animations" heroes can
@@ -46589,6 +46686,16 @@ window.STORY = {
       New tool `python3 comp.py [level]` → shots/comp_strip.png (fake-clock filmstrip; prints vf + cloth per frame).
       Owner: is the companion cloth visible enough on the phone, or should it swing harder?
 
+## Run 43 (2027-01-01) — "strong replayability and rewarding moments": the hearth, the fallen, standards on the map
+- [x] town.js: FIRE (BYID.hearth, not in ST: only there while somebody rests), SEAT = places, restSet() = who rests (hired, not chosen, not fallen; called from wallTalk, so also after the hirelings'
+      sheet closes), fireTalk() = PAIRS / ALONE by turns (SV.fire), drawRest. Two bubbles at once: S.barks.hearth and hearth2, each with its own x. companion.js state 'rest' = the seated pose
+      (archer, seer; the Warden uses 'idle'). A fourth hireling needs a SEAT, a 'rest' pose, lines in ALONE / PAIRS and a MOURN entry.
+- [x] town.js MOURN[who fell][who speaks]; s.mourn goes before other news in tellNews; SV.mourn[class] = [who fell, who has said it], cleared with the vigil.
+- [x] meta.js META.actStandard(a) = {rank, next: {rank, left, n}}; game.js mapStd / oneLeft / drawStandard / drawMapStandards (read once a second).
+      Check: `python3 run47.py` (~1 min). Owner: is the mark on the map clear, or should every act say how many levels are missing?
+- [ ] run20.py measures the loudness of music that is partly random: the same audio.js gave -0.2, +2.1 and +4.1 dB for the town (limit 4). Average a few runs or widen the limit.
+- [ ] Next: a word of welcome from the townsfolk when a fallen hireling is back; the hired hands could remark on the boss you have just beaten; the fire could burn higher after a long streak.
+
 ## Run 42 (2027-01-01) — "strong replayability and rewarding moments": the vigil, the hub's standards
 - [x] town.js vigil: S.fallen (set in wallTalk from COMPANION.active().dead) / S.out (fading after a revive), vigilThing = what they carried, VIGS / RISEN = the lines, SV.vigil[class] = whose
       fall has been told. vigilCheck(false) runs when the hirelings' sheet closes, so a hire or change shows at once (S.hire.in = fade in). companion.js openPanel chooses the fallen one.
@@ -46597,7 +46704,7 @@ window.STORY = {
 - [x] town.js drawPlates: speech bubbles are placed newest first, older ones move aside (b.off) or fade if there is no room (b.hide).
       Check: `python3 run46.py` (~2 min). Owner: should a fallen hireling also rise for free after a few won levels, or is paying right?
 - [ ] test.py's desktop hotkey checks ("closes character again") can fail when another browser runs on the same box at the same time: run it alone.
-- [ ] Next: the other hired hands (not chosen) could sit at the hearth; a few words from Orsolya / Kael / Ivo when your hireling has fallen; a red mark on the act map for acts whose standard is one level away.
+- [x] (run 43) Next: the other hired hands (not chosen) could sit at the hearth; a few words from Orsolya / Kael / Ivo when your hireling has fallen; a red mark on the act map for acts whose standard is one level away.
 
 ## Run 41 (2027-01-01) — "strong replayability and rewarding moments" + "movement animations" notes: the town
 - [x] town.js running: S.vm eases between SPEED 175 and RUNV 360; S.target.run = far() (over 400 units), a double tap or a sign; stick / key held 0.75 s (S.holdT). fast() = running: no
@@ -46921,6 +47028,18 @@ window.STORY = {
 </script>
 <script type="text/plain" data-src="CHANGELOG.md">
 # Crypt of Ash — CHANGELOG
+
+## 2027-01-01 (run 43: company by the fire, a word for the fallen, standards on the map)
+- Source restored from the published page with recover.py (byte-for-byte rebuild); baseline tests green before changes.
+- Hirelings you have paid for but not taken along now rest by the hearth in the town. The Archer sits on the log with her back to the fire and waxes her bow, the Hollow Seer sits
+  on the other log and warms a hand, the Warden stands. They talk to each other, a different exchange each visit (twelve, and nine lines for whoever is alone). Tap one of them to choose
+  who comes along: who is chosen gets up, the other one sits down.
+- When your hireling has fallen, Orsolya, Brother Kael, Ivo and the ones by the fire each have something to say about it, once, until you call them back.
+- The map of the acts shows the standards you have earned. When a single level keeps an act from its next standard, the outline of that standard beats beside it, a line names the
+  level, and in the act the level itself wears the mark and says what clearing it wins.
+- Your hero opens the stash and the Codex from the free side when somebody sits in front of them.
+- Fixed: the name of a place beyond the edge of the screen lay over the name of somebody standing there (the Bone Altar over Brother Kael).
+- Balance, attacks, loot and progress are unchanged. New check run47.py (embedded).
 
 ## 2027-01-01 (run 42: candles for the fallen, standards on the hub, a clear view in the town)
 - Source restored from the published page with recover.py (byte-for-byte rebuild).
@@ -48045,7 +48164,7 @@ def rep(m):
     if '</'+tag in body.lower(): sys.exit('ERROR: </%s inside %s'%(tag,name))
     return '<%s>/* %s%s */\n%s</%s>'%(tag,name,extra,body,tag)
 html=re.sub(r'\{\{(script|style):([\w.-]+?)( \(fallback\))?\}\}',rep,tpl)
-DOCS=['FEEDBACK.md','BACKLOG.md','CHANGELOG.md']+sorted(os.path.basename(p) for p in glob.glob(os.path.join(here,'V*.md')))+['build.py','recover.py','test.py','tour.py','tiers.py','balance.py','cloth.py','bossbench.py','profile.py','turn.py','comp.py','rad.py','pal.py','walk.py','run11.py','run12.py','run13.py','run14.py','run15.py','run16.py','run17.py','run18.py','run19.py','run20.py','run21.py','run22.py','run23.py','run24.py','run25.py','run26.py','run27.py','run28.py','run29.py','run30.py','run31.py','run32.py','run33.py','run34.py','run35.py','run36.py','run37.py','run38.py','run39.py','run40.py','run41.py','run42.py','run43.py','run44.py','run45.py','run46.py','bright.py','foes.py']
+DOCS=['FEEDBACK.md','BACKLOG.md','CHANGELOG.md']+sorted(os.path.basename(p) for p in glob.glob(os.path.join(here,'V*.md')))+['build.py','recover.py','test.py','tour.py','tiers.py','balance.py','cloth.py','bossbench.py','profile.py','turn.py','comp.py','rad.py','pal.py','walk.py','run11.py','run12.py','run13.py','run14.py','run15.py','run16.py','run17.py','run18.py','run19.py','run20.py','run21.py','run22.py','run23.py','run24.py','run25.py','run26.py','run27.py','run28.py','run29.py','run30.py','run31.py','run32.py','run33.py','run34.py','run35.py','run36.py','run37.py','run38.py','run39.py','run40.py','run41.py','run42.py','run43.py','run44.py','run45.py','run46.py','run47.py','bright.py','foes.py']
 def docs():
     out=[]
     for n in DOCS:
@@ -51501,6 +51620,60 @@ def main(pw):
         pg = page_(b, 'mobile.html', viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True); pg.evaluate(SET, [50, 20, 10]); daily(pg); ok(all(pg.evaluate(G)), 'it fits at %d x %d' % (w, h), pg.evaluate(G)); pg.screenshot(path=here + '/shots/r46_hub%d.png' % w); pg.close()
     pg = page_(b, 'desktop.html', viewport={'width': 1600, 'height': 900}); pg.evaluate(SET, [50, 20, 10]); daily(pg); ok(all(pg.evaluate(G)), 'and on PC', pg.evaluate(G)); pg.screenshot(path=here + '/shots/r46_hub_pc.png'); pg.evaluate(HIRE, 'warden'); pg.evaluate('()=>COMPANION._fell("warden")'); c = pg.evaluate('()=>{var r=document.querySelector(".hub-std").getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}'); pg.mouse.click(*c); pg.wait_for_timeout(900); ok(pg.evaluate('TOWN.isOpen()'), 'PC: a click goes to the wall')
     pg.evaluate('TOWN._warp(454)'); pg.wait_for_timeout(2200); pg.screenshot(path=here + '/shots/r46_pc.png'); print('  town drawn in %.1f ms here' % pg.evaluate(ST)['drawMs']); pg.close(); b.close()
+if __name__ == '__main__':
+    with sync_playwright() as pw: main(pw)
+    print('PAGE ERRORS:', len(errs), errs[:5]); print('FAILED:', bad); sys.exit(1 if errs or bad else 0)
+</script>
+<script type="text/plain" data-src="run47.py">
+#!/usr/bin/env python3
+"""Run 43 check: the hired hands by the hearth, what the town says of the fallen, standards on the map (town.js REST / MOURN, companion.js 'rest', game.js drawMapStandards, meta.js actNext).
+ (1) nobody hired: no station, nothing said;  (2) exactly those hired, not chosen and not fallen sit there, they talk by turns, all lines differ;  (3) a tap on them opens the hirelings; who is chosen gets up, the other sits down;
+ (4) the hero does not stand in front of them at the stash and the Codex;  (5) each of the townsfolk speaks of the fallen once per fall, before other news, and not after the revive;
+ (6) the map: an outline only where exactly one level is missing, for the right rank and level, none on a sealed difficulty, none when all are red; phone and PC.  Pictures: shots/r47_*.png.
+ usage: python3 run47.py (~1 min), exit 1 on failure."""
+import sys
+from playwright.sync_api import sync_playwright
+from run43 import page_, wait, SET, ok, bad, errs, here
+from run45 import still
+ST = 'TOWN.state()'; R = 'TOWN.rest()'
+HIRE = '''(l)=>{META._state().unlockAll=1;META.addGold(99999);l.forEach(i=>COMPANION.hire(i))}'''
+def main(pw):
+    b = pw.chromium.launch(executable_path='/usr/bin/google-chrome'); phone = dict(viewport={'width': 952, 'height': 427}, has_touch=True, is_mobile=True)
+    pg = page_(b, 'mobile.html', **phone); shot = lambda n: pg.screenshot(path=here + '/shots/r47_%s.png' % n); op = lambda: pg.evaluate('()=>META.openTown()'); shut = lambda: (pg.evaluate('TOWN.close()'), pg.wait_for_timeout(450))
+    op(); pg.wait_for_timeout(900); r = pg.evaluate(R); ok(not r['who'] and pg.evaluate(ST)['near'] != 'hearth' and not r['said'][0], 'nobody hired: an empty hearth', r['who'])
+    P, A, M = r['pairs'], r['alone'], r['mourn']; L = [x for p in P for x in (p[1], p[3])] + [x for v in A.values() for x in v] + [x for v in M.values() for x in v.values()]
+    L += sum([pg.evaluate('(i)=>TOWN.says(i).lines', i) for i in ('smith', 'seer', 'fence', 'hireling')], []); ok(len(set(L)) == len(L) and len(P) == 12 and all(len(v) == 5 for v in M.values()), 'nothing is said twice', len(L)); shut()
+    pg.evaluate(HIRE, ['archer']); op(); ok(not pg.evaluate(R)['who'], 'the chosen one stands at the post, not here'); shut()
+    pg.evaluate(HIRE, ['warden', 'seer']); pg.evaluate('COMPANION.setActive("warden")'); op(); r = pg.evaluate(R); ok(r['who'] == ['archer', 'seer'] and r['role'] == 'The Archer and the Seer rest here', 'the other two sit by the fire', r['role'])
+    pg.wait_for_timeout(600); s = pg.evaluate(ST); r = pg.evaluate(R); ok(s['near'] == 'hearth' and all(r['said']), 'they talk as you arrive', r['said']); pg.wait_for_timeout(2200); shot('fire'); q = pg.evaluate('TOWN._said()'); ok(len([x for x in q if x[2]]) == 2 and abs(q[0][0] - q[1][0]) >= (q[0][1] + q[1][1]) / 2 - 1, 'one answers the other, side by side', q)
+    print('  town drawn in %.1f ms here' % s['drawMs']); wait(pg)
+    pg.evaluate('TOWN._warp(700)'); pg.evaluate('TOWN.go("stash")'); _, x = still(pg); ok(x == 826, 'the stash is opened from the far side', x); pg.wait_for_timeout(500); pg.evaluate('META.close()'); pg.wait_for_timeout(700)
+    pg.evaluate('TOWN._warp(1110)'); pg.wait_for_timeout(2300); c = pg.evaluate(ST)['cam']; pg.touchscreen.tap(926 - c, 340); still(pg); pg.wait_for_timeout(700); ok(pg.evaluate('COMPANION.isPanelOpen()'), 'a tap on the Archer opens the hirelings')
+    pg.evaluate('()=>{COMPANION.setActive("archer");COMPANION.closePanel()}'); pg.wait_for_timeout(850); r = pg.evaluate(R); ok(r['who'] == ['warden', 'seer'] and 0 < r['k'].get('warden', 0) < 1, 'choose her: she gets up, the Warden comes over', r['k']); pg.wait_for_timeout(1500); r = pg.evaluate(R); ok(sorted(r['k']) == ['seer', 'warden'] and pg.evaluate(ST)['hire'] == 'archer', 'and it stays so', r['k']); shot('two'); shut()
+    pg.evaluate('COMPANION.setActive(null)'); op(); pg.wait_for_timeout(3000); ok(pg.evaluate(R)['role'] == 'All three rest here', 'nobody chosen: all three'); shot('three'); shut()
+    seen = set()
+    for _ in range(14): op(); pg.wait_for_timeout(120); seen.add(pg.evaluate(R)['said'][0]); pg.evaluate('TOWN.close()')
+    ok(len(seen) >= 10, 'another talk every visit', len(seen)); pg.wait_for_timeout(500)
+    # the fallen
+    pg.evaluate(SET, [12, 0, 0])
+    for who in ('archer', 'warden', 'seer'):
+        pg.evaluate('(i)=>{COMPANION.setActive(i);COMPANION._fell(i)}', who); op(); pg.wait_for_timeout(300); r = pg.evaluate(R); two = [v for k, v in M[who].items() if k.startswith('fire_')]; ok(who not in r['who'] and len(r['who']) == 2 and sorted(r['said']) == sorted(two), who + ' fell: the others speak of it first', r['said'])
+        for n in ('smith', 'seer', 'fence'): pg.evaluate('(i)=>TOWN.talk(i)', n); g = pg.evaluate('(i)=>TOWN.says(i)', n); ok(g['greet'] == M[who][n], n, g['greet']); pg.wait_for_timeout(60)
+        if who == 'archer': pg.wait_for_timeout(700); shot('mourn')
+        shut(); op(); g = [pg.evaluate('(i)=>{TOWN.talk(i);return TOWN.says(i).greet}', n) for n in ('smith', 'seer', 'fence')]; w = [pg.evaluate('(i)=>TOWN.says(i).news', n) for n in ('smith', 'seer', 'fence')]; ok(not any(w), 'the other news comes after', g); shut()
+        pg.evaluate('(i)=>COMPANION.revive(i)', who); op(); l = sum([pg.evaluate('(i)=>TOWN.says(i).lines', n) for n in ('smith', 'seer', 'fence')], []); ok(not [x for x in M[who].values() if x in l], 'called back: nobody mourns'); shut()
+    pg.close()
+    # the map
+    N = '()=>[1,2,3,4,5].map(a=>{var s=META.actStandard(a);return [s.rank,s.next&&s.next.left,s.next&&s.next.n]})'
+    for name, kw, pagef in (('phone', phone, 'mobile.html'), ('pc', dict(viewport={'width': 1600, 'height': 900}), 'desktop.html')):
+        pg = page_(b, pagef, **kw)
+        for lab, v, want in (('new', [0, 0, 0], [-1, 10, 1]), ('nine', [9, 0, 0], [-1, 1, 10]), ('violet', [50, 16, 0], [1, 10, 1]), ('red', [50, 50, 50], [2, None, None])):
+            pg.evaluate(SET, v); got = pg.evaluate(N); ok(got[0] == want, name + ' ' + lab, got)
+        pg.evaluate(SET, [50, 50, 19]); pg.evaluate('()=>{var c=META._state().chars[META._state().active].clears;delete c["33:1"]}'); got = pg.evaluate(N); ok(got[1] == [1, 1, 20] and got[3] == [0, 1, 33] and got[0] == [2, None, None] and got[2][1] == 10, name + ': one level short of red and of violet', got)
+        pg.evaluate('(m)=>{META.close();GAME._mapView(m)}', 'acts'); pg.wait_for_timeout(1400); pg.screenshot(path=here + '/shots/r47_acts_%s.png' % name); d = pg.evaluate('GAME._mapStd()'); ok(sorted(map(tuple, d)) == sorted([(1, 2, False), (2, 1, False), (2, 2, True), (3, 1, False), (4, 0, False), (4, 1, True), (5, 1, False)]), name + ': the acts wear them', d)
+        pg.evaluate('()=>GAME._mapView("act",4,33)'); pg.wait_for_timeout(1400); d = pg.evaluate('GAME._mapStd()'); ok(d == [[33, 1, True]], name + ': the level that is missing wears it', d); pg.screenshot(path=here + '/shots/r47_act_%s.png' % name)
+        pg.evaluate('()=>GAME._mapView("act",3,21)'); pg.wait_for_timeout(300); ok(pg.evaluate('GAME._mapStd()') == [], name + ': nothing where ten are missing'); pg.close()
+    b.close()
 if __name__ == '__main__':
     with sync_playwright() as pw: main(pw)
     print('PAGE ERRORS:', len(errs), errs[:5]); print('FAILED:', bad); sys.exit(1 if errs or bad else 0)
